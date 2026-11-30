@@ -209,3 +209,119 @@ textarea.deutsch-assistant-editor-input {
   color: var(--text-faint);
   font-size: 11px;
 }
+
+
+.deutsch-assistant-anki-section {
+    padding: 16px;
+    margin: 16px 0;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    background: var(--background-secondary);
+}
+
+.deutsch-assistant-anki-section h3 {
+    margin-top: 0;
+}
+
+.deutsch-assistant-anki-section label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: 600;
+}
+
+.deutsch-assistant-select {
+    width: 100%;
+    min-height: 100%;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--background-primary);
+    color: var(--text-normal);
+    border: 1px solid var(--background-modifier-border);
+}
+
+.deutsch-assistant-model-fields {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--background-primary);
+}
+
+.deutsch-assistant-model-fields ul {
+    margin-bottom: 12px;
+}
+
+.deutsch-assistant-model-fields p {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+
+/* Collapsible Anki settings */
+
+.deutsch-assistant-anki-details {
+    margin: 16px 0;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    background: var(--background-secondary);
+    overflow: hidden;
+}
+
+.deutsch-assistant-anki-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.deutsch-assistant-anki-summary::-webkit-details-marker {
+    display: none;
+}
+
+.deutsch-assistant-anki-summary::after {
+    content: "⌄";
+    font-size: 20px;
+    color: var(--text-muted);
+    transition: transform 0.2s ease;
+}
+
+.deutsch-assistant-anki-details[open] .deutsch-assistant-anki-summary::after {
+    transform: rotate(180deg);
+}
+
+.deutsch-assistant-anki-summary:hover {
+    background: var(--background-modifier-hover);
+}
+
+.deutsch-assistant-anki-summary-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.deutsch-assistant-anki-summary-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-normal);
+}
+
+.deutsch-assistant-anki-summary-description {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.deutsch-assistant-anki-details .deutsch-assistant-anki-section {
+    margin: 0;
+    border: none;
+    border-top: 1px solid var(--background-modifier-border);
+    border-radius: 0;
+    background: transparent;
+}
+
+.deutsch-assistant-editor-actions {
+  button {
+    margin: 5px;
+  }
+}

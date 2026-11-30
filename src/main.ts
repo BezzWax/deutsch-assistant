@@ -68,7 +68,15 @@ export default class DeutschAssistantPlugin extends Plugin {
 	}
 
 	private openAssistant(): void {
-		new DeutschAssistantModal(this.app, this.settings.geminiApiKey).open();
+		new DeutschAssistantModal(
+			this.app,
+			this.settings.geminiApiKey,
+			this.settings.defaultDeck,
+			async (deckName) => {
+				this.settings.defaultDeck = deckName;
+				await this.saveSettings();
+			},
+		).open();
 	}
 
 	async loadSettings(): Promise<void> {
