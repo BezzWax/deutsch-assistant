@@ -6,11 +6,13 @@ import { AnkiService } from './services/AnkiService';
 
 export interface DeutschAssistantSettings {
 	defaultDeck: string;
+	defaultModel: string;
 	geminiApiKey: string;
 }
 
 const DEFAULT_SETTINGS: DeutschAssistantSettings = {
 	defaultDeck: '',
+	defaultModel: '',
 	geminiApiKey: '',
 };
 
@@ -72,8 +74,11 @@ export default class DeutschAssistantPlugin extends Plugin {
 			this.app,
 			this.settings.geminiApiKey,
 			this.settings.defaultDeck,
-			async (deckName) => {
+			this.settings.defaultModel,
+			async (deckName, modelName) => {
 				this.settings.defaultDeck = deckName;
+				this.settings.defaultModel = modelName;
+
 				await this.saveSettings();
 			},
 		).open();

@@ -10,10 +10,16 @@ type StatusType = 'success' | 'error';
 
 type StatusCallback = (message: string, type: StatusType) => void;
 
+type SelectionChangeCallback = (
+	deckName: string,
+	modelName: string,
+) => Promise<void>;
+
 export class AnkiSettingsSection {
 	private readonly container: HTMLElement;
 	private readonly defaultDeck: string;
-	private readonly onDeckChange?: (deckName: string) => Promise<void>;
+	private readonly defaultModel: string;
+	private readonly onSelectionChange?: SelectionChangeCallback;
 	private readonly showStatus: StatusCallback;
 
 	private deckSelect: HTMLSelectElement | null = null;
@@ -27,13 +33,15 @@ export class AnkiSettingsSection {
 	constructor(
 		container: HTMLElement,
 		defaultDeck: string,
+		defaultModel: string,
 		showStatus: StatusCallback,
-		onDeckChange?: (deckName: string) => Promise<void>,
+		onSelectionChange?: SelectionChangeCallback,
 	) {
 		this.container = container;
 		this.defaultDeck = defaultDeck;
+		this.defaultModel = defaultModel;
 		this.showStatus = showStatus;
-		this.onDeckChange = onDeckChange;
+		this.onSelectionChange = onSelectionChange;
 	}
 
 	render(): void {
@@ -88,10 +96,7 @@ export class AnkiSettingsSection {
 
 		this.deckSelect.addEventListener('change', () => {
 			this.selectedDeckName = this.deckSelect?.value ?? '';
-
-			if (this.onDeckChange) {
-				void this.onDeckChange(this.selectedDeckName);
-			}
+			this.notifySelectionChange();
 		});
 	}
 
@@ -106,6 +111,7 @@ export class AnkiSettingsSection {
 
 		this.modelSelect.addEventListener('change', () => {
 			this.selectedModelName = this.modelSelect?.value ?? '';
+			this.notifySelectionChange();
 			void this.loadModelFields();
 		});
 	}
@@ -125,6 +131,13 @@ export class AnkiSettingsSection {
 
 			this.populateDecks(decks);
 			this.populateModels(models);
+
+			// Restore the previously selected note type.
+			if (models.includes(this.defaultModel)) {
+				this.selectedModelName = this.defaultModel;
+				this.modelSelect.value = this.defaultModel;
+				await this.loadModelFields();
+			}
 
 			this.showStatus(
 				`Connected to Anki. Found ${decks.length} decks and ${models.length} note types.`,
@@ -212,7 +225,6 @@ export class AnkiSettingsSection {
 
 		try {
 			this.modelFieldsContainer.empty();
-
 			this.modelFieldsContainer.setText('Loading note type fields...');
 
 			const fields = await AnkiService.getModelFieldNames(modelName);
@@ -223,7 +235,6 @@ export class AnkiSettingsSection {
 			}
 
 			this.selectedModelFields = fields;
-
 			this.renderModelFields();
 		} catch (error) {
 			console.error(
@@ -277,6 +288,17 @@ export class AnkiSettingsSection {
 				? 'deutsch-assistant-status-success'
 				: 'deutsch-assistant-status-error',
 		});
+	}
+
+	private notifySelectionChange(): void {
+		if (!this.onSelectionChange) {
+			return;
+		}
+
+		void this.onSelectionChange(
+			this.selectedDeckName,
+			this.selectedModelName,
+		);
 	}
 
 	getSelection(): AnkiSelection {

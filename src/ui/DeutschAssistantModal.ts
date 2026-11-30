@@ -1,11 +1,8 @@
 import { App, Modal } from 'obsidian';
-import { ImageService } from '../services/ImageService';
 import { GeminiService } from '../services/GeminiService';
 import type { RecognizedWord } from '../services/GeminiService';
 import { AnkiImportService } from '../services/AnkiImportService';
-import { AnkiSettingsSection } from './components/AnkiSettingsSection';
-import { VocabularyEditor } from './components/VocabularyEditor';
-
+import { AnkiSettingsSection, ImageUploadSection, VocabularyEditor } from '../ui/components/index';
 export class DeutschAssistantModal extends Modal {
 	private readonly apiKey: string;
 	private recognizedWords: RecognizedWord[] = [];
@@ -17,7 +14,13 @@ export class DeutschAssistantModal extends Modal {
 
 	private readonly defaultDeck: string;
 	private ankiSettings: AnkiSettingsSection | null = null;
-	private readonly onDeckChange?: (deckName: string) => Promise<void>;
+	private imageUpload: ImageUploadSection | null = null;
+	private readonly defaultModel: string;
+
+	private readonly onSelectionChange?: (
+		deckName: string,
+		modelName: string,
+	) => Promise<void>;
 
 	private previewContainer: HTMLDivElement | null = null;
 	private resultsContainer: HTMLDivElement | null = null;
@@ -29,13 +32,18 @@ export class DeutschAssistantModal extends Modal {
 		app: App,
 		apiKey: string,
 		defaultDeck: string,
-		onDeckChange?: (deckName: string) => Promise<void>,
+		defaultModel: string,
+		onSelectionChange?: (
+			deckName: string,
+			modelName: string,
+		) => Promise<void>,
 	) {
 		super(app);
 
 		this.apiKey = apiKey;
 		this.defaultDeck = defaultDeck;
-		this.onDeckChange = onDeckChange;
+		this.defaultModel = defaultModel;
+		this.onSelectionChange = onSelectionChange;
 	}
 
 	onOpen(): void {
@@ -55,11 +63,7 @@ export class DeutschAssistantModal extends Modal {
 
 		this.createAnkiSection(contentEl);
 
-		this.createUploadSection(contentEl);
-
-		this.previewContainer = contentEl.createDiv({
-			cls: 'deutsch-assistant-preview',
-		});
+		this.createImageUploadSection(contentEl);
 
 		this.statusContainer = contentEl.createDiv({
 			cls: 'deutsch-assistant-status',
@@ -103,181 +107,39 @@ export class DeutschAssistantModal extends Modal {
 		});
 	}
 
+	private createImageUploadSection(container: HTMLElement): void {
+		this.imageUpload = new ImageUploadSection(container, {
+			onFileSelected: (file) => {
+				this.selectedFile = file;
+
+				this.recognizedWords = [];
+				this.vocabularyEditor?.setWords([]);
+
+				if (this.analyzeButton) {
+					this.analyzeButton.disabled = !file;
+				}
+			},
+
+			onStatus: (message, type) => {
+				this.showStatus(message, type);
+			},
+		});
+
+		this.imageUpload.render();
+	}
+
 	private createAnkiSection(container: HTMLElement): void {
 		this.ankiSettings = new AnkiSettingsSection(
 			container,
 			this.defaultDeck,
+			this.defaultModel,
 			(message, type) => this.showStatus(message, type),
-			this.onDeckChange,
+			this.onSelectionChange,
 		);
 
 		this.ankiSettings.render();
 
 		void this.ankiSettings.load();
-	}
-
-	private createUploadSection(container: HTMLElement): void {
-		const uploadArea = container.createDiv({
-			cls: 'deutsch-assistant-dropzone',
-		});
-
-		const icon = uploadArea.createDiv({
-			cls: 'deutsch-assistant-upload-icon',
-		});
-
-		icon.setText('↑');
-
-		uploadArea.createEl('h3', {
-			text: 'Upload book page',
-		});
-
-		uploadArea.createEl('p', {
-			text: 'Drag and drop an image here',
-		});
-
-		uploadArea.createEl('span', {
-			text: 'or',
-			cls: 'deutsch-assistant-muted',
-		});
-
-		const fileInput = document.createElement('input');
-
-		fileInput.type = 'file';
-		fileInput.accept = 'image/jpeg,image/png,image/webp';
-		fileInput.hidden = true;
-
-		const chooseButton = uploadArea.createEl('button', {
-			text: 'Choose image',
-			cls: 'mod-cta',
-		});
-
-		chooseButton.addEventListener('click', (event) => {
-			event.stopPropagation();
-			fileInput.click();
-		});
-
-		uploadArea.appendChild(fileInput);
-
-		fileInput.addEventListener('change', () => {
-			const file = fileInput.files?.[0];
-
-			if (file) {
-				this.handleFile(file);
-			}
-
-			fileInput.value = '';
-		});
-
-		uploadArea.addEventListener('click', () => {
-			fileInput.click();
-		});
-
-		uploadArea.addEventListener('dragover', (event) => {
-			event.preventDefault();
-			uploadArea.addClass('is-dragging');
-		});
-
-		uploadArea.addEventListener('dragleave', (event) => {
-			event.preventDefault();
-			uploadArea.removeClass('is-dragging');
-		});
-
-		uploadArea.addEventListener('drop', (event) => {
-			event.preventDefault();
-			uploadArea.removeClass('is-dragging');
-
-			const file = event.dataTransfer?.files[0];
-
-			if (file) {
-				this.handleFile(file);
-			}
-		});
-	}
-
-	private handleFile(file: File): void {
-		const validationError = ImageService.validate(file);
-
-		if (validationError) {
-			this.showStatus(validationError, 'error');
-			return;
-		}
-
-		this.clearPreview();
-
-		this.selectedFile = file;
-		this.previewUrl = URL.createObjectURL(file);
-
-		this.recognizedWords = [];
-		this.vocabularyEditor?.setWords([]);
-		this.renderPreview();
-
-		if (this.analyzeButton) {
-			this.analyzeButton.disabled = false;
-		}
-
-		this.showStatus('Image successfully loaded.', 'success');
-	}
-
-	private renderPreview(): void {
-		if (!this.previewContainer || !this.selectedFile || !this.previewUrl) {
-			return;
-		}
-
-		const container = this.previewContainer;
-
-		container.empty();
-
-		container.createEl('h3', {
-			text: 'Image preview',
-		});
-
-		const imageWrapper = container.createDiv({
-			cls: 'deutsch-assistant-image-wrapper',
-		});
-
-		const image = imageWrapper.createEl('img', {
-			attr: {
-				src: this.previewUrl,
-				alt: 'Uploaded book page',
-			},
-			cls: 'deutsch-assistant-image',
-		});
-
-		image.addEventListener('error', () => {
-			this.showStatus('Could not preview this image.', 'error');
-		});
-
-		const fileInfo = container.createDiv({
-			cls: 'deutsch-assistant-file-info',
-		});
-
-		fileInfo.createEl('strong', {
-			text: this.selectedFile.name,
-		});
-
-		fileInfo.createEl('span', {
-			text: ImageService.formatSize(this.selectedFile.size),
-		});
-
-		const actions = container.createDiv({
-			cls: 'deutsch-assistant-image-actions',
-		});
-
-		const removeButton = actions.createEl('button', {
-			text: 'Remove image',
-		});
-
-		removeButton.addEventListener('click', () => {
-			this.clearPreview();
-			this.recognizedWords = [];
-			this.vocabularyEditor?.setWords([]);
-
-			if (this.analyzeButton) {
-				this.analyzeButton.disabled = true;
-			}
-
-			this.showStatus('Image removed.', 'success');
-		});
 	}
 
 	private async analyzeImage(): Promise<void> {
@@ -407,21 +269,16 @@ export class DeutschAssistantModal extends Modal {
 		this.statusContainer.addClass(`deutsch-assistant-status-${type}`);
 	}
 
-	private clearPreview(): void {
-		if (this.previewUrl) {
-			URL.revokeObjectURL(this.previewUrl);
-			this.previewUrl = null;
-		}
+	onClose(): void {
+		this.imageUpload?.destroy();
 
 		this.selectedFile = null;
-		this.previewContainer?.empty();
-	}
-
-	onClose(): void {
-		this.clearPreview();
 		this.recognizedWords = [];
+
+		this.imageUpload = null;
 		this.vocabularyEditor = null;
 		this.ankiSettings = null;
+
 		this.contentEl.empty();
 	}
 }
