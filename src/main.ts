@@ -28,19 +28,23 @@ const DEFAULT_SETTINGS: DeutschAssistantSettings = {
 	translationLanguage: DEFAULT_TRANSLATION_LANGUAGE,
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export default class DeutschAssistantPlugin extends Plugin {
-	settings: DeutschAssistantSettings = DEFAULT_SETTINGS;
+	settings: DeutschAssistantSettings = { ...DEFAULT_SETTINGS };
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
 
-		this.addRibbonIcon('languages', 'Open Deutsch Assistant', () =>
+		this.addRibbonIcon('languages', 'Open assistant', () =>
 			this.openAssistant(),
 		);
 
 		this.addCommand({
-			id: 'open-deutsch-assistant',
-			name: 'Open Deutsch Assistant',
+			id: 'open-assistant',
+			name: 'Open assistant',
 			callback: () => this.openAssistant(),
 		});
 
@@ -49,20 +53,13 @@ export default class DeutschAssistantPlugin extends Plugin {
 			name: 'Test Anki connection',
 			callback: async () => {
 				try {
-					const version = await AnkiService.checkConnection();
 					const decks = await AnkiService.getDeckNames();
 					const models = await AnkiService.getModelNames();
-
-					console.log('AnkiConnect version:', version);
-					console.log('Anki decks:', decks);
-					console.log('Anki note types:', models);
 
 					new Notice(
 						`Connected to AnkiConnect! Found ${decks.length} decks and ${models.length} note types.`,
 					);
 				} catch (error) {
-					console.error('Anki connection error:', error);
-
 					new Notice(
 						error instanceof Error
 							? error.message
@@ -73,12 +70,6 @@ export default class DeutschAssistantPlugin extends Plugin {
 		});
 
 		this.addSettingTab(new DeutschAssistantSettingsTab(this.app, this));
-
-		console.log('Deutsch Assistant: Plugin loaded');
-	}
-
-	onunload(): void {
-		console.log('Deutsch Assistant: Plugin unloaded');
 	}
 
 	private openAssistant(): void {
@@ -114,18 +105,44 @@ export default class DeutschAssistantPlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		const savedSettings = await this.loadData();
+		const savedData: unknown = await this.loadData();
+		const savedSettings = isRecord(savedData) ? savedData : {};
 
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, savedSettings);
+		const fieldMappings = isRecord(savedSettings.fieldMappings)
+			? (savedSettings.fieldMappings as Record<string, FieldMapping>)
+			: {};
 
-		this.settings.fieldMappings = savedSettings?.fieldMappings ?? {};
+		const selectedBookPath =
+			typeof savedSettings.selectedBookPath === 'string'
+				? savedSettings.selectedBookPath
+				: null;
 
-		this.settings.selectedBookPath =
-			savedSettings?.selectedBookPath ?? null;
+		const translationLanguage =
+			typeof savedSettings.translationLanguage === 'string'
+				? savedSettings.translationLanguage
+				: undefined;
 
-		this.settings.translationLanguage = getTranslationLanguage(
-			savedSettings?.translationLanguage,
-		).code;
+		this.settings = {
+			defaultDeck:
+				typeof savedSettings.defaultDeck === 'string'
+					? savedSettings.defaultDeck
+					: DEFAULT_SETTINGS.defaultDeck,
+
+			defaultModel:
+				typeof savedSettings.defaultModel === 'string'
+					? savedSettings.defaultModel
+					: DEFAULT_SETTINGS.defaultModel,
+
+			geminiApiKey:
+				typeof savedSettings.geminiApiKey === 'string'
+					? savedSettings.geminiApiKey
+					: DEFAULT_SETTINGS.geminiApiKey,
+
+			fieldMappings,
+			selectedBookPath,
+			translationLanguage:
+				getTranslationLanguage(translationLanguage).code,
+		};
 	}
 
 	async saveSettings(): Promise<void> {

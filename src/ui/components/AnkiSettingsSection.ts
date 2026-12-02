@@ -1,4 +1,3 @@
-
 import { AnkiService } from '../../services/AnkiService';
 
 export type VocabularyField =
@@ -185,11 +184,6 @@ export class AnkiSettingsSection {
 				'success',
 			);
 		} catch (error) {
-			console.error(
-				'Deutsch Assistant: failed to load Anki options',
-				error,
-			);
-
 			const message =
 				error instanceof Error ? error.message : 'Unknown Anki error.';
 
@@ -280,11 +274,6 @@ export class AnkiSettingsSection {
 			this.initializeFieldMapping();
 			this.renderModelFields();
 		} catch (error) {
-			console.error(
-				'Deutsch Assistant: failed to load model fields',
-				error,
-			);
-
 			if (this.selectedModelName !== modelName) {
 				return;
 			}
@@ -300,7 +289,8 @@ export class AnkiSettingsSection {
 	}
 
 	private initializeFieldMapping(): void {
-		const savedMapping = this.savedFieldMappings[this.selectedModelName] ?? {};
+		const savedMapping =
+			this.savedFieldMappings[this.selectedModelName] ?? {};
 		const mapping: FieldMapping = {};
 
 		for (const field of this.selectedModelFields) {
@@ -438,12 +428,7 @@ export class AnkiSettingsSection {
 			this.selectedDeckName,
 			this.selectedModelName,
 			{ ...this.savedFieldMappings },
-		).catch((error: unknown) => {
-			console.error(
-				'Deutsch Assistant: failed to save Anki settings',
-				error,
-			);
-		});
+		).catch((error: unknown) => {});
 	}
 
 	getSelection(): AnkiSelection {

@@ -190,12 +190,7 @@ export class DeutschAssistantModal extends Modal {
 				`Translation language changed to ${language.name}.`,
 				'success',
 			);
-		} catch (error) {
-			console.error(
-				'Deutsch Assistant: Could not save translation language',
-				error,
-			);
-
+		} catch {
 			this.showStatus('Could not save translation language.', 'error');
 		}
 	}
@@ -239,11 +234,7 @@ export class DeutschAssistantModal extends Modal {
 				`Anki update complete: ${summary}.`,
 				result.updated > 0 ? 'success' : 'error',
 			);
-
-			console.log('Deutsch Assistant: Anki update result', result);
 		} catch (error) {
-			console.error('Deutsch Assistant: Anki update failed', error);
-
 			const message =
 				error instanceof Error ? error.message : 'Unknown Anki error.';
 
@@ -349,9 +340,14 @@ export class DeutschAssistantModal extends Modal {
 			this.updateBookSummary();
 			this.updateSaveButton();
 		} catch (error) {
-			console.error(
-				'Deutsch Assistant: Could not load selected book',
-				error,
+			const message =
+				error instanceof Error
+					? error.message
+					: 'Unknown error occurred.';
+
+			this.showStatus(
+				`Could not load the selected book: ${message}`,
+				'error',
 			);
 		}
 	}
@@ -435,8 +431,6 @@ export class DeutschAssistantModal extends Modal {
 				'success',
 			);
 		} catch (error) {
-			console.error('Deutsch Assistant: Could not save book page', error);
-
 			this.showStatus(
 				error instanceof Error
 					? error.message
@@ -504,8 +498,6 @@ export class DeutschAssistantModal extends Modal {
 				'success',
 			);
 		} catch (error) {
-			console.error('Deutsch Assistant: Gemini analysis failed', error);
-
 			const message =
 				error instanceof Error
 					? error.message
@@ -557,11 +549,7 @@ export class DeutschAssistantModal extends Modal {
 				`Anki import complete: ${result.added} added, ${result.failed} skipped.`,
 				result.added > 0 ? 'success' : 'error',
 			);
-
-			console.log('Deutsch Assistant: Anki import result', result);
 		} catch (error) {
-			console.error('Deutsch Assistant: Anki import failed', error);
-
 			const message =
 				error instanceof Error ? error.message : 'Unknown Anki error.';
 

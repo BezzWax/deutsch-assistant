@@ -1,9 +1,9 @@
 {
   "id": "deutsch-assistant",
   "name": "Deutsch Assistant",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "minAppVersion": "1.5.0",
   "description": "AI-powered German vocabulary assistant with Anki integration.",
-  "author": "Deutsch Assistant",
+  "author": "BezzWax",
   "isDesktopOnly": true
 }

@@ -157,11 +157,6 @@ export class AnkiImportService {
 					}
 				}
 			} catch (error) {
-				console.error(
-					`Failed to update Anki note ${note.noteId}:`,
-					error,
-				);
-
 				result.failed++;
 			}
 		}

@@ -1,92 +1,85 @@
-# Obsidian Sample Plugin
+# Deutsch Assistant
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+**Deutsch Assistant** is an Obsidian plugin that helps you build and maintain your German vocabulary using AI-powered word recognition and Anki integration.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+Take a photo of a German textbook page, recognize underlined words with Google Gemini, review and edit the results, and import them into your Anki deck.
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+## Features
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+- **AI-powered word recognition** — recognize underlined German words and expressions from textbook photos using Google Gemini.
+- **Vocabulary details** — get lemmas, parts of speech, grammatical forms, translations, and contextual information.
+- **Multiple translation languages** — choose your preferred translation language.
+- **Vocabulary editor** — review, edit, and organize recognized words before importing them.
+- **Book library** — organize textbook photos into separate book collections and keep the original page images in your Obsidian vault.
+- **Anki integration** — import vocabulary into your Anki decks using AnkiConnect.
+- **Update existing cards** — update recognized vocabulary in an existing deck without creating duplicate cards.
 
-## First time developing plugins?
+## Requirements
 
-Quick starting guide for new plugin devs:
+- Obsidian Desktop.
+- A Google Gemini API key.
+- Anki Desktop.
+- [AnkiConnect](https://ankiweb.net/shared/info/2055492159) installed in Anki.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+## Installation
 
-## Releasing new releases
+### Manual installation
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+1. Download the latest release from the [GitHub Releases](https://github.com/BezzWax/deutsch-assistant/releases) page.
+2. Create the following folder in your vault:
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+   `.obsidian/plugins/deutsch-assistant/`
 
-## Adding your plugin to the community plugin list
+3. Copy `main.js`, `manifest.json`, and `styles.css` (if included) into that folder.
+4. Open Obsidian.
+5. Go to **Settings → Community plugins**.
+6. Enable **Deutsch Assistant**.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+## Configuration
+
+### Google Gemini
+
+1. Open **Settings → Deutsch Assistant**.
+2. Enter your Google Gemini API key.
+3. Save your settings.
+
+The plugin uses the Gemini API to analyze textbook images and extract German vocabulary.
+
+You can obtain an API key through [Google AI Studio](https://aistudio.google.com/apikey).
+
+### Anki
+
+1. Install Anki Desktop.
+2. Install and enable [AnkiConnect](https://ankiweb.net/shared/info/2055492159).
+3. Make sure Anki is running.
+4. Open the Deutsch Assistant settings in Obsidian.
+5. Configure your Anki connection, deck, note type, and field mapping.
+
+AnkiConnect communicates with the local Anki application through `http://127.0.0.1:8765`.
 
 ## How to use
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+1. Open Deutsch Assistant in Obsidian.
+2. Select or create a book collection.
+3. Upload a photo of a textbook page.
+4. Start image analysis.
+5. Review and edit the recognized vocabulary.
+6. Import new words into Anki or update existing cards in the selected deck.
 
-## Manually installing the plugin
+## Privacy
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
+Deutsch Assistant processes textbook images using the Google Gemini API. Images and prompts are sent to Google for analysis.
 
-## Improve code quality with eslint
+Anki integration communicates with the local Anki application through AnkiConnect.
 
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
+Book images are stored locally in your Obsidian vault.
 
-## Funding URL
+Do not upload sensitive or personal information through the image recognition feature.
 
-You can include funding URLs where people who use your plugin can financially support it.
+## License
 
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
+The license for this project has not yet been finalized.
 
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
-```
+## Support
 
-If you have multiple URLs, you can also do:
-
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
-```
-
-## API Documentation
-
-See https://docs.obsidian.md
+If you encounter a bug or have a feature request, please open an issue on the [GitHub repository](https://github.com/BezzWax/deutsch-assistant).

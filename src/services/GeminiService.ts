@@ -94,10 +94,6 @@ export class GeminiService {
 
 			const delay = 1500 * 2 ** attempt;
 
-			console.warn(
-				`Gemini temporarily unavailable. Retry ${attempt + 1}/${maxAttempts} in ${delay}ms.`,
-			);
-
 			await new Promise((resolve) => setTimeout(resolve, delay));
 		}
 
@@ -177,8 +173,6 @@ export class GeminiService {
 
 	private static parseResponse(response: string): RecognizedWord[] {
 		const parsed: unknown = JSON.parse(response);
-
-		console.log(response);
 
 		if (
 			typeof parsed !== 'object' ||
