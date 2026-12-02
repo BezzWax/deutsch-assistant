@@ -17,6 +17,19 @@ export interface AnkiModelInfo {
 	fields: string[];
 }
 
+export interface AnkiNoteInfo {
+	noteId: number;
+	modelName: string;
+	tags: string[];
+	fields: Record<
+		string,
+		{
+			value: string;
+			order: number;
+		}
+	>;
+}
+
 export class AnkiService {
 	private static readonly API_URL = 'http://127.0.0.1:8765';
 	private static readonly API_VERSION = 6;
@@ -71,9 +84,6 @@ export class AnkiService {
 		return this.invoke<string[]>('modelFieldNames', { modelName });
 	}
 
-	/**
-	 * Gets all note types together with their fields.
-	 */
 	static async getModelsInfo(): Promise<AnkiModelInfo[]> {
 		const modelNames = await this.getModelNames();
 
@@ -85,18 +95,12 @@ export class AnkiService {
 		);
 	}
 
-	/**
-	 * Checks whether notes can be added without creating them.
-	 */
 	static async canAddNotes(notes: AnkiNote[]): Promise<boolean[]> {
 		return this.invoke<boolean[]>('canAddNotes', {
 			notes,
 		});
 	}
 
-	/**
-	 * Adds notes to Anki.
-	 */
 	static async addNotes(notes: AnkiNote[]): Promise<(number | null)[]> {
 		return this.invoke<(number | null)[]>('addNotes', {
 			notes,
@@ -104,8 +108,42 @@ export class AnkiService {
 	}
 
 	/**
-	 * Validates notes and adds valid ones to Anki.
+	 * Searches for notes using an Anki search query.
 	 */
+	static async findNotes(query: string): Promise<number[]> {
+		return this.invoke<number[]>('findNotes', {
+			query,
+		});
+	}
+
+	/**
+	 * Gets detailed information about existing notes.
+	 */
+	static async getNotesInfo(noteIds: number[]): Promise<AnkiNoteInfo[]> {
+		if (noteIds.length === 0) {
+			return [];
+		}
+
+		return this.invoke<AnkiNoteInfo[]>('notesInfo', {
+			notes: noteIds,
+		});
+	}
+
+	/**
+	 * Updates fields of an existing note without replacing the note itself.
+	 */
+	static async updateNoteFields(
+		noteId: number,
+		fields: Record<string, string>,
+	): Promise<void> {
+		await this.invoke<null>('updateNoteFields', {
+			note: {
+				id: noteId,
+				fields,
+			},
+		});
+	}
+
 	static async importNotes(notes: AnkiNote[]): Promise<{
 		added: number;
 		failed: number;

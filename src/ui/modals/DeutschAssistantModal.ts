@@ -61,6 +61,7 @@ export class DeutschAssistantModal extends Modal {
 	private translationSelector: TranslationLanguageSelector | null = null;
 
 	private readonly onLanguageChange: (languageCode: string) => Promise<void>;
+	private isUpdating = false;
 
 	constructor(
 		app: App,
@@ -145,6 +146,10 @@ export class DeutschAssistantModal extends Modal {
 			onImport: () => {
 				void this.importToAnki();
 			},
+
+			onUpdate: () => {
+				void this.updateExistingInAnki();
+			},
 		});
 
 		const footer = contentEl.createDiv({
@@ -192,6 +197,60 @@ export class DeutschAssistantModal extends Modal {
 			);
 
 			this.showStatus('Could not save translation language.', 'error');
+		}
+	}
+
+	private async updateExistingInAnki(): Promise<void> {
+		if (this.isUpdating || this.isImporting) {
+			return;
+		}
+
+		this.isUpdating = true;
+		this.vocabularyEditor?.setUpdating(true);
+
+		this.showStatus(
+			'Searching for existing cards in the selected deck...',
+			'success',
+		);
+
+		try {
+			const selection = this.ankiSettings?.getSelection();
+
+			if (!selection) {
+				throw new Error('Anki settings are not initialized.');
+			}
+
+			const result = await AnkiImportService.updateWords(
+				this.recognizedWords,
+				selection.deckName,
+				selection.modelName,
+				selection.modelFields,
+				selection.fieldMapping,
+			);
+
+			const summary = [
+				`${result.updated} updated`,
+				`${result.notFound} not found`,
+				`${result.ambiguous} ambiguous`,
+				`${result.failed} failed`,
+			].join(', ');
+
+			this.showStatus(
+				`Anki update complete: ${summary}.`,
+				result.updated > 0 ? 'success' : 'error',
+			);
+
+			console.log('Deutsch Assistant: Anki update result', result);
+		} catch (error) {
+			console.error('Deutsch Assistant: Anki update failed', error);
+
+			const message =
+				error instanceof Error ? error.message : 'Unknown Anki error.';
+
+			this.showStatus(`Anki update failed: ${message}`, 'error');
+		} finally {
+			this.isUpdating = false;
+			this.vocabularyEditor?.setUpdating(false);
 		}
 	}
 

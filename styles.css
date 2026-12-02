@@ -321,6 +321,8 @@ textarea.deutsch-assistant-editor-input {
 }
 
 .deutsch-assistant-editor-actions {
+  display: flex;
+
   button {
     margin: 5px;
   }
@@ -876,12 +878,17 @@ textarea.deutsch-assistant-editor-input {
 	height: 15px;
 }
 
-/* button:not(.clickable-icon) {
-  color: inherit;
-  background: none;
-  border: none;
-  box-shadow: none;
-  margin: 0;
-  font: inherit;
-  cursor: pointer;
-} */
+.deutsch-assistant-update-button {
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+}
+
+.deutsch-assistant-update-button:hover:not(:disabled) {
+	background-color: var(--background-modifier-hover);
+}
+
+.deutsch-assistant-update-button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}

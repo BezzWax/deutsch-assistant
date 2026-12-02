@@ -1,3 +1,4 @@
+
 import type { RecognizedWord } from '../../services/GeminiService';
 
 type EditableWordField = Exclude<keyof RecognizedWord, 'confidence'>;
@@ -5,6 +6,7 @@ type EditableWordField = Exclude<keyof RecognizedWord, 'confidence'>;
 interface VocabularyEditorCallbacks {
 	onChange: (words: RecognizedWord[]) => void;
 	onImport: () => void;
+	onUpdate: () => void;
 }
 
 export class VocabularyEditor {
@@ -13,6 +15,7 @@ export class VocabularyEditor {
 
 	private words: RecognizedWord[] = [];
 	private isImporting = false;
+	private isUpdating = false;
 
 	constructor(container: HTMLElement, callbacks: VocabularyEditorCallbacks) {
 		this.container = container;
@@ -42,6 +45,14 @@ export class VocabularyEditor {
 		this.render();
 	}
 
+	/**
+	 * Updates the existing cards button state.
+	 */
+	setUpdating(isUpdating: boolean): void {
+		this.isUpdating = isUpdating;
+		this.render();
+	}
+
 	private render(): void {
 		this.container.empty();
 
@@ -57,9 +68,14 @@ export class VocabularyEditor {
 			cls: 'deutsch-assistant-editor-actions',
 		});
 
+		const isBusy = this.isImporting || this.isUpdating;
+		const hasWords = this.words.length > 0;
+
 		const addButton = actions.createEl('button', {
 			text: '+ Add word',
 		});
+
+		addButton.disabled = isBusy;
 
 		addButton.addEventListener('click', () => {
 			this.addWord();
@@ -70,10 +86,25 @@ export class VocabularyEditor {
 			cls: 'mod-cta',
 		});
 
-		importButton.disabled = this.words.length === 0 || this.isImporting;
+		importButton.disabled = !hasWords || isBusy;
 
 		importButton.addEventListener('click', () => {
-			this.callbacks.onImport();
+			if (!isBusy && hasWords) {
+				this.callbacks.onImport();
+			}
+		});
+
+		const updateButton = actions.createEl('button', {
+			text: this.isUpdating ? 'Updating...' : 'Update existing',
+			cls: 'deutsch-assistant-update-button',
+		});
+
+		updateButton.disabled = !hasWords || isBusy;
+
+		updateButton.addEventListener('click', () => {
+			if (!isBusy && hasWords) {
+				this.callbacks.onUpdate();
+			}
 		});
 
 		if (this.words.length === 0) {
