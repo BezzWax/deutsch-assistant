@@ -15,6 +15,12 @@ import {
 } from '../components/index';
 
 import { BookLibraryModal } from './BookLibraryModal';
+import { TranslationLanguageSelector } from '../components/TranslationLanguageSelector';
+
+import {
+	getTranslationLanguage,
+	type TranslationLanguage,
+} from '../../components/TranslationLanguageSelector';
 
 export class DeutschAssistantModal extends Modal {
 	private readonly apiKey: string;
@@ -51,6 +57,11 @@ export class DeutschAssistantModal extends Modal {
 	private bookSummaryEl: HTMLSpanElement | null = null;
 	private savePageButton: HTMLButtonElement | null = null;
 
+	private translationLanguage: string;
+	private translationSelector: TranslationLanguageSelector | null = null;
+
+	private readonly onLanguageChange: (languageCode: string) => Promise<void>;
+
 	constructor(
 		app: App,
 		apiKey: string,
@@ -58,12 +69,14 @@ export class DeutschAssistantModal extends Modal {
 		defaultModel: string,
 		savedFieldMappings: Record<string, FieldMapping>,
 		selectedBookPath: string | null,
+		translationLanguage: string,
 		onSelectionChange: (
 			deckName: string,
 			modelName: string,
 			fieldMappings: Record<string, FieldMapping>,
 		) => Promise<void>,
 		onBookSelected: (book: BookInfo) => Promise<void>,
+		onLanguageChange: (languageCode: string) => Promise<void>,
 	) {
 		super(app);
 
@@ -72,8 +85,11 @@ export class DeutschAssistantModal extends Modal {
 		this.defaultModel = defaultModel;
 		this.savedFieldMappings = savedFieldMappings;
 		this.selectedBookPath = selectedBookPath;
+		this.translationLanguage = translationLanguage;
+
 		this.onSelectionChange = onSelectionChange;
 		this.onBookSelected = onBookSelected;
+		this.onLanguageChange = onLanguageChange;
 	}
 
 	onOpen(): void {
@@ -82,9 +98,27 @@ export class DeutschAssistantModal extends Modal {
 		contentEl.empty();
 		contentEl.addClass('deutsch-assistant-modal');
 
-		contentEl.createEl('h2', {
+		const header = contentEl.createDiv({
+			cls: 'deutsch-assistant-header',
+		});
+
+		header.createEl('h2', {
 			text: 'Deutsch Assistant',
 		});
+
+		const languageContainer = header.createDiv();
+
+		this.translationSelector = new TranslationLanguageSelector(
+			languageContainer,
+			this.translationLanguage,
+			{
+				onChange: (language: TranslationLanguage) => {
+					return this.changeTranslationLanguage(language);
+				},
+			},
+		);
+
+		this.translationSelector.render();
 
 		contentEl.createEl('p', {
 			text: 'Import German vocabulary from book pages.',
@@ -137,6 +171,28 @@ export class DeutschAssistantModal extends Modal {
 		});
 
 		void this.loadSelectedBook();
+	}
+
+	private async changeTranslationLanguage(
+		language: TranslationLanguage,
+	): Promise<void> {
+		this.translationLanguage = language.code;
+
+		try {
+			await this.onLanguageChange(language.code);
+
+			this.showStatus(
+				`Translation language changed to ${language.name}.`,
+				'success',
+			);
+		} catch (error) {
+			console.error(
+				'Deutsch Assistant: Could not save translation language',
+				error,
+			);
+
+			this.showStatus('Could not save translation language.', 'error');
+		}
 	}
 
 	private createImageUploadSection(container: HTMLElement): void {
@@ -373,9 +429,12 @@ export class DeutschAssistantModal extends Modal {
 		);
 
 		try {
+			const language = getTranslationLanguage(this.translationLanguage);
+
 			const words = await GeminiService.analyzeImage(
 				this.selectedFile,
 				this.apiKey,
+				language,
 			);
 
 			this.recognizedWords = words;
@@ -494,5 +553,8 @@ export class DeutschAssistantModal extends Modal {
 		this.savePageButton = null;
 
 		this.contentEl.empty();
+
+		this.translationSelector?.destroy();
+		this.translationSelector = null;
 	}
 }

@@ -1,9 +1,12 @@
-
 import { Notice, Plugin } from 'obsidian';
 
 import { DeutschAssistantModal } from './ui/modals';
 import { DeutschAssistantSettingsTab } from './settings/SettingsTab';
 import { AnkiService } from './services/AnkiService';
+import {
+	DEFAULT_TRANSLATION_LANGUAGE,
+	getTranslationLanguage,
+} from './components/TranslationLanguageSelector';
 import type { FieldMapping } from './ui/components/AnkiSettingsSection';
 import type { BookInfo } from './services/BookLibraryService';
 
@@ -13,6 +16,7 @@ export interface DeutschAssistantSettings {
 	geminiApiKey: string;
 	fieldMappings: Record<string, FieldMapping>;
 	selectedBookPath: string | null;
+	translationLanguage: string;
 }
 
 const DEFAULT_SETTINGS: DeutschAssistantSettings = {
@@ -21,6 +25,7 @@ const DEFAULT_SETTINGS: DeutschAssistantSettings = {
 	geminiApiKey: '',
 	fieldMappings: {},
 	selectedBookPath: null,
+	translationLanguage: DEFAULT_TRANSLATION_LANGUAGE,
 };
 
 export default class DeutschAssistantPlugin extends Plugin {
@@ -67,9 +72,7 @@ export default class DeutschAssistantPlugin extends Plugin {
 			},
 		});
 
-		this.addSettingTab(
-			new DeutschAssistantSettingsTab(this.app, this),
-		);
+		this.addSettingTab(new DeutschAssistantSettingsTab(this.app, this));
 
 		console.log('Deutsch Assistant: Plugin loaded');
 	}
@@ -86,6 +89,7 @@ export default class DeutschAssistantPlugin extends Plugin {
 			this.settings.defaultModel,
 			this.settings.fieldMappings,
 			this.settings.selectedBookPath,
+			this.settings.translationLanguage,
 
 			async (deckName, modelName, fieldMappings) => {
 				this.settings.defaultDeck = deckName;
@@ -100,24 +104,28 @@ export default class DeutschAssistantPlugin extends Plugin {
 
 				await this.saveSettings();
 			},
+
+			async (languageCode: string) => {
+				this.settings.translationLanguage = languageCode;
+
+				await this.saveSettings();
+			},
 		).open();
 	}
 
 	async loadSettings(): Promise<void> {
 		const savedSettings = await this.loadData();
 
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			savedSettings,
-		);
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, savedSettings);
 
-		// Ensure compatibility with older plugin settings.
-		this.settings.fieldMappings =
-			savedSettings?.fieldMappings ?? {};
+		this.settings.fieldMappings = savedSettings?.fieldMappings ?? {};
 
 		this.settings.selectedBookPath =
 			savedSettings?.selectedBookPath ?? null;
+
+		this.settings.translationLanguage = getTranslationLanguage(
+			savedSettings?.translationLanguage,
+		).code;
 	}
 
 	async saveSettings(): Promise<void> {

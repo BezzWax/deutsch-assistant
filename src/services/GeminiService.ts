@@ -1,3 +1,5 @@
+import { TranslationLanguage } from '../components/TranslationLanguageSelector';
+
 export interface RecognizedWord {
 	original: string;
 	lemma: string;
@@ -29,6 +31,7 @@ export class GeminiService {
 	static async analyzeImage(
 		file: File,
 		apiKey: string,
+		translationLanguage: TranslationLanguage,
 	): Promise<RecognizedWord[]> {
 		if (!apiKey.trim()) {
 			throw new Error('Gemini API key is missing.');
@@ -53,7 +56,7 @@ export class GeminiService {
 						{
 							parts: [
 								{
-									text: this.getPrompt(),
+									text: this.getPrompt(translationLanguage),
 								},
 								{
 									inlineData: {
@@ -114,56 +117,62 @@ export class GeminiService {
 		return this.parseResponse(generatedText);
 	}
 
-	private static getPrompt(): string {
+	private static getPrompt(translationLanguage: TranslationLanguage): string {
 		return `
-You are an expert German language teacher.
+			You are an expert German language teacher.
 
-Analyze this photograph of a German textbook page.
+			Analyze this photograph of a German textbook page.
 
-Your task:
-1. Identify ONLY German words or expressions that are visibly underlined.
-2. Do not include words that are not underlined.
-3. Read the surrounding sentence to understand the meaning.
-4. Determine the dictionary form (lemma).
-5. Identify the part of speech.
-6. Provide the relevant grammatical forms.
-7. Translate the word into Russian according to its context.
-8. Include the original sentence or a short surrounding context.
-9. Estimate recognition confidence from 0 to 1.
+			Your task:
+			1. Identify ONLY German words or expressions that are visibly underlined.
+			2. Do not include words that are not underlined.
+			3. Read the surrounding sentence to understand the meaning.
+			4. Determine the dictionary form (lemma).
+			5. Identify the part of speech.
+			6. Provide the relevant grammatical forms.
+			7. Translate the word into ${translationLanguage.promptName} according to its context.
+			8. Include the original sentence or a short surrounding context.
+			9. Estimate recognition confidence from 0 to 1.
 
-Rules:
-- For nouns, include the correct German article in the lemma.
-- For verbs, use the infinitive as the lemma.
-- For separable verbs, preserve the separable prefix.
-- For verbs, forms should contain: 3rd person singular present,
-  simple past, and past participle.
-- For nouns, forms should contain the plural form.
-- For adjectives, include comparative and superlative when applicable.
-- If a form cannot be determined reliably, leave it empty.
-- Never invent an underlined word if you cannot clearly see it.
-- If the underline is ambiguous, lower the confidence.
+			Translation requirements:
+			- All translations must be written in ${translationLanguage.promptName}.
+			- Do not provide translations in Russian or any other language unless it is the selected language.
+			- Preserve the natural meaning of the word in its specific sentence.
+			- If the word has several relevant meanings, include the most appropriate contextual translation.
 
-Return ONLY valid JSON in this exact structure:
+			Rules:
+			- For nouns, include the correct German article in the lemma.
+			- For verbs, use the infinitive as the lemma.
+			- For separable verbs, preserve the separable prefix.
+			- For verbs, forms should contain: 3rd person singular present,
+			simple past, and past participle.
+			- For nouns, forms should contain the plural form.
+			- For adjectives, include comparative and superlative when applicable.
+			- If a form cannot be determined reliably, leave it empty.
+			- Never invent an underlined word if you cannot clearly see it.
+			- If the underline is ambiguous, lower the confidence.
 
-{
-  "words": [
-    {
-      "original": "vorbereitet",
-      "lemma": "vorbereiten",
-      "partOfSpeech": "verb",
-      "forms": "bereitet vor · bereitete vor · hat vorbereitet",
-      "translation": "подготавливать, подготовить",
-      "context": "Ich habe alles für die Prüfung vorbereitet.",
-      "confidence": 0.95
-    }
-  ]
-}
+			Return ONLY valid JSON in this exact structure:
 
-If no underlined words are found, return:
-{
-  "words": []
-}
-`;
+			{
+			"words": [
+				{
+				"original": "vorbereitet",
+				"lemma": "vorbereiten",
+				"partOfSpeech": "verb",
+				"forms": "bereitet vor · bereitete vor · hat vorbereitet",
+				"translation": "Translation in ${translationLanguage.promptName}",
+				"context": "Ich habe alles für die Prüfung vorbereitet.",
+				"confidence": 0.95
+				}
+			]
+			}
+
+			If no underlined words are found, return:
+			{
+			"words": []
+			}
+		`;
 	}
 
 	private static parseResponse(response: string): RecognizedWord[] {
