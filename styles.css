@@ -325,3 +325,430 @@ textarea.deutsch-assistant-editor-input {
     margin: 5px;
   }
 }
+
+.deutsch-assistant-field-mapping-description,
+.deutsch-assistant-field-mapping-hint {
+  color: var(--text-muted);
+  font-size: var(--font-smaller);
+  margin: 8px 0;
+}
+
+.deutsch-assistant-field-mapping {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.deutsch-assistant-field-mapping-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(150px, 2fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.deutsch-assistant-field-mapping-label {
+  font-weight: var(--font-medium);
+}
+
+.deutsch-assistant-field-mapping-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.deutsch-assistant-field-mapping-hint {
+  margin-top: 12px;
+}
+
+
+/* ================================
+   Book Library
+================================ */
+
+.deutsch-assistant-book-library {
+	margin-top: 20px;
+	padding: 18px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	background: var(--background-secondary);
+}
+
+.deutsch-assistant-book-library h3 {
+	margin: 0 0 6px;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.deutsch-assistant-book-library > p {
+	margin: 0 0 16px;
+	font-size: 12px;
+	color: var(--text-muted);
+}
+
+/* Book selector */
+
+.deutsch-assistant-book-selector {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	margin-bottom: 12px;
+}
+
+.deutsch-assistant-book-selector label {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+.deutsch-assistant-book-selector select {
+	width: 100%;
+	min-height: 38px;
+	padding: 8px 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+	cursor: pointer;
+	transition:
+		border-color 0.2s ease,
+		box-shadow 0.2s ease;
+}
+
+.deutsch-assistant-book-selector select:hover {
+	border-color: var(--interactive-accent);
+}
+
+.deutsch-assistant-book-selector select:focus {
+	border-color: var(--interactive-accent);
+	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+	outline: none;
+}
+
+/* Create book */
+
+.deutsch-assistant-create-book {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 16px;
+}
+
+.deutsch-assistant-create-book input {
+	flex: 1;
+	min-width: 0;
+	min-height: 36px;
+	padding: 7px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	transition: border-color 0.2s ease;
+}
+
+.deutsch-assistant-create-book input:focus {
+	border-color: var(--interactive-accent);
+	outline: none;
+}
+
+.deutsch-assistant-create-book button {
+	flex-shrink: 0;
+	min-height: 36px;
+	padding: 6px 12px;
+	border-radius: 8px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+/* Book information */
+
+.deutsch-assistant-book-info {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 12px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--background-primary);
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+.deutsch-assistant-book-info strong {
+	color: var(--text-normal);
+	font-size: 14px;
+	font-weight: 700;
+}
+
+/* Save page */
+
+.deutsch-assistant-book-library > button {
+	width: 100%;
+	min-height: 40px;
+	border-radius: 8px;
+	font-weight: 600;
+	transition:
+		transform 0.15s ease,
+		opacity 0.15s ease;
+}
+
+.deutsch-assistant-book-library > button:not(:disabled):hover {
+	transform: translateY(-1px);
+}
+
+.deutsch-assistant-book-library > button:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+/* Small screens */
+
+@media (max-width: 450px) {
+	.deutsch-assistant-create-book {
+		flex-direction: column;
+	}
+
+	.deutsch-assistant-create-book button {
+		width: 100%;
+	}
+}
+
+
+/* ================================
+   Book Library Modal
+================================ */
+
+.deutsch-assistant-book-modal {
+	padding: 4px;
+  max-width: 500px;
+}
+
+.deutsch-assistant-book-modal-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 20px;
+}
+
+.deutsch-assistant-book-modal-header h2 {
+	margin: 0;
+}
+
+.deutsch-assistant-icon-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: none;
+	border-radius: 7px;
+	background: transparent;
+	color: var(--text-muted);
+}
+
+.deutsch-assistant-icon-button:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.deutsch-assistant-book-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-height: 320px;
+	overflow-y: auto;
+}
+
+.deutsch-assistant-book-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 9px;
+	background: var(--background-primary);
+	transition: border-color 0.2s ease;
+}
+
+.deutsch-assistant-book-item:hover {
+	border-color: var(--interactive-accent);
+}
+
+.deutsch-assistant-book-item.is-selected {
+	border-color: var(--interactive-accent);
+	background: var(--background-secondary);
+}
+
+.deutsch-assistant-book-details {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+}
+
+.deutsch-assistant-book-name-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.deutsch-assistant-book-name-row strong {
+	font-size: 13px;
+	color: var(--text-normal);
+}
+
+.deutsch-assistant-book-selected-label {
+	padding: 2px 6px;
+	border-radius: 5px;
+	background: var(--background-modifier-success);
+	color: var(--text-success);
+	font-size: 10px;
+}
+
+.deutsch-assistant-book-page-count {
+	font-size: 11px;
+	color: var(--text-muted);
+}
+
+.deutsch-assistant-book-select {
+	flex-shrink: 0;
+	min-width: 75px;
+	padding: 6px 10px;
+	border-radius: 7px;
+	font-size: 12px;
+}
+
+.deutsch-assistant-book-select.is-selected {
+	opacity: 0.65;
+	cursor: default;
+}
+
+.deutsch-assistant-book-empty {
+	padding: 20px 12px;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: 9px;
+	color: var(--text-muted);
+	font-size: 12px;
+	text-align: center;
+}
+
+.deutsch-assistant-book-create {
+	margin-top: 22px;
+	padding-top: 16px;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.deutsch-assistant-book-create h3 {
+	margin: 0 0 10px;
+	font-size: 13px;
+}
+
+.deutsch-assistant-book-create-form {
+	display: flex;
+	gap: 8px;
+}
+
+.deutsch-assistant-book-create-form input {
+	flex: 1;
+	min-width: 0;
+	min-height: 36px;
+	padding: 7px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.deutsch-assistant-book-create-form input:focus {
+	border-color: var(--interactive-accent);
+	outline: none;
+}
+
+.deutsch-assistant-book-create-form button {
+	flex-shrink: 0;
+	min-height: 36px;
+	padding: 6px 12px;
+	border-radius: 8px;
+	font-size: 12px;
+}
+
+.deutsch-assistant-book-modal-status {
+	margin-top: 10px;
+	font-size: 12px;
+}
+
+.deutsch-assistant-book-modal-status.is-success {
+	color: var(--text-success);
+}
+
+.deutsch-assistant-book-modal-status.is-error {
+	color: var(--text-error);
+}
+
+
+/* ================================
+   Compact Book Controls
+================================ */
+
+.deutsch-assistant-book-controls {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 12px;
+	padding: 7px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 9px;
+	background: var(--background-secondary);
+}
+
+.deutsch-assistant-book-current {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	color: var(--text-muted);
+}
+
+.deutsch-assistant-book-current-icon {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.deutsch-assistant-book-current-label {
+	overflow: hidden;
+	font-size: 12px;
+	color: var(--text-normal);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.deutsch-assistant-book-actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+.deutsch-assistant-book-actions .deutsch-assistant-icon-button {
+	width: 32px;
+	height: 32px;
+}
+
+.deutsch-assistant-book-actions .deutsch-assistant-icon-button:disabled {
+	opacity: 0.35;
+	cursor: not-allowed;
+}
+
+.deutsch-assistant-book-actions .deutsch-assistant-icon-button:not(:disabled):hover {
+	background: var(--background-modifier-hover);
+	color: var(--interactive-accent);
+}
+
+.books-modal {
+  max-width: 500px;
+}

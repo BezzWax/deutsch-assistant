@@ -1,9 +1,22 @@
+
 import { AnkiService } from '../../services/AnkiService';
+
+export type VocabularyField =
+	| 'lemma'
+	| 'original'
+	| 'forms'
+	| 'partOfSpeech'
+	| 'translation'
+	| 'context'
+	| 'none';
+
+export type FieldMapping = Record<string, VocabularyField>;
 
 export interface AnkiSelection {
 	deckName: string;
 	modelName: string;
 	modelFields: string[];
+	fieldMapping: FieldMapping;
 }
 
 type StatusType = 'success' | 'error';
@@ -13,33 +26,62 @@ type StatusCallback = (message: string, type: StatusType) => void;
 type SelectionChangeCallback = (
 	deckName: string,
 	modelName: string,
+	fieldMappings: Record<string, FieldMapping>,
 ) => Promise<void>;
+
+const FIELD_OPTIONS: {
+	value: VocabularyField;
+	label: string;
+}[] = [
+	{ value: 'none', label: 'Do not use' },
+	{ value: 'lemma', label: 'Lemma' },
+	{ value: 'original', label: 'Original word' },
+	{ value: 'forms', label: 'Forms' },
+	{ value: 'partOfSpeech', label: 'Part of speech' },
+	{ value: 'translation', label: 'Translation' },
+	{ value: 'context', label: 'Context' },
+];
+
+const DEFAULT_FIELD_MAPPING: Record<string, VocabularyField> = {
+	Front: 'lemma',
+	Original: 'original',
+	Forms: 'forms',
+	PartOfSpeech: 'partOfSpeech',
+	Back: 'translation',
+	Context: 'context',
+};
 
 export class AnkiSettingsSection {
 	private readonly container: HTMLElement;
 	private readonly defaultDeck: string;
 	private readonly defaultModel: string;
-	private readonly onSelectionChange?: SelectionChangeCallback;
 	private readonly showStatus: StatusCallback;
+	private readonly onSelectionChange?: SelectionChangeCallback;
+
+	private savedFieldMappings: Record<string, FieldMapping>;
 
 	private deckSelect: HTMLSelectElement | null = null;
 	private modelSelect: HTMLSelectElement | null = null;
 	private modelFieldsContainer: HTMLDivElement | null = null;
+	private mappingStatusContainer: HTMLParagraphElement | null = null;
 
 	private selectedDeckName = '';
 	private selectedModelName = '';
 	private selectedModelFields: string[] = [];
+	private fieldMapping: FieldMapping = {};
 
 	constructor(
 		container: HTMLElement,
 		defaultDeck: string,
 		defaultModel: string,
+		savedFieldMappings: Record<string, FieldMapping>,
 		showStatus: StatusCallback,
 		onSelectionChange?: SelectionChangeCallback,
 	) {
 		this.container = container;
 		this.defaultDeck = defaultDeck;
 		this.defaultModel = defaultModel;
+		this.savedFieldMappings = { ...savedFieldMappings };
 		this.showStatus = showStatus;
 		this.onSelectionChange = onSelectionChange;
 	}
@@ -65,7 +107,7 @@ export class AnkiSettingsSection {
 		});
 
 		summaryContent.createEl('span', {
-			text: 'Configure deck, note type and field compatibility',
+			text: 'Configure deck, note type and field mapping',
 			cls: 'deutsch-assistant-anki-summary-description',
 		});
 
@@ -132,7 +174,6 @@ export class AnkiSettingsSection {
 			this.populateDecks(decks);
 			this.populateModels(models);
 
-			// Restore the previously selected note type.
 			if (models.includes(this.defaultModel)) {
 				this.selectedModelName = this.defaultModel;
 				this.modelSelect.value = this.defaultModel;
@@ -209,6 +250,7 @@ export class AnkiSettingsSection {
 
 		this.selectedModelName = '';
 		this.selectedModelFields = [];
+		this.fieldMapping = {};
 		this.modelSelect.value = '';
 
 		this.modelFieldsContainer?.empty();
@@ -219,6 +261,7 @@ export class AnkiSettingsSection {
 
 		if (!modelName || !this.modelFieldsContainer) {
 			this.selectedModelFields = [];
+			this.fieldMapping = {};
 			this.modelFieldsContainer?.empty();
 			return;
 		}
@@ -229,12 +272,12 @@ export class AnkiSettingsSection {
 
 			const fields = await AnkiService.getModelFieldNames(modelName);
 
-			// Ignore outdated responses if another model was selected.
 			if (this.selectedModelName !== modelName) {
 				return;
 			}
 
 			this.selectedModelFields = fields;
+			this.initializeFieldMapping();
 			this.renderModelFields();
 		} catch (error) {
 			console.error(
@@ -247,12 +290,31 @@ export class AnkiSettingsSection {
 			}
 
 			this.selectedModelFields = [];
+			this.fieldMapping = {};
 			this.modelFieldsContainer.empty();
 
 			this.modelFieldsContainer.setText(
 				'Could not load fields for this note type.',
 			);
 		}
+	}
+
+	private initializeFieldMapping(): void {
+		const savedMapping = this.savedFieldMappings[this.selectedModelName] ?? {};
+		const mapping: FieldMapping = {};
+
+		for (const field of this.selectedModelFields) {
+			const savedValue = savedMapping[field];
+
+			const validSavedValue = FIELD_OPTIONS.find(
+				(option) => option.value === savedValue,
+			)?.value;
+
+			mapping[field] =
+				validSavedValue ?? DEFAULT_FIELD_MAPPING[field] ?? 'none';
+		}
+
+		this.fieldMapping = mapping;
 	}
 
 	private renderModelFields(): void {
@@ -264,30 +326,107 @@ export class AnkiSettingsSection {
 		container.empty();
 
 		container.createEl('strong', {
-			text: 'Available fields:',
+			text: 'Field Mapping',
 		});
 
-		const list = container.createEl('ul');
+		container.createEl('p', {
+			text: 'Choose which vocabulary data should be saved to each Anki field.',
+			cls: 'deutsch-assistant-field-mapping-description',
+		});
+
+		const mappingContainer = container.createDiv({
+			cls: 'deutsch-assistant-field-mapping',
+		});
 
 		for (const field of this.selectedModelFields) {
-			list.createEl('li', {
+			const row = mappingContainer.createDiv({
+				cls: 'deutsch-assistant-field-mapping-row',
+			});
+
+			row.createEl('label', {
 				text: field,
+				cls: 'deutsch-assistant-field-mapping-label',
+			});
+
+			const select = row.createEl('select', {
+				cls: 'deutsch-assistant-select deutsch-assistant-field-mapping-select',
+			});
+
+			for (const optionData of FIELD_OPTIONS) {
+				const option = select.createEl('option', {
+					text: optionData.label,
+				});
+
+				option.value = optionData.value;
+			}
+
+			select.value = this.fieldMapping[field] ?? 'none';
+
+			select.addEventListener('change', () => {
+				this.fieldMapping[field] = select.value as VocabularyField;
+
+				this.saveCurrentMapping();
+				this.updateMappingStatus();
 			});
 		}
 
-		const hasFront = this.selectedModelFields.includes('Front');
-		const hasBack = this.selectedModelFields.includes('Back');
-
-		const compatible = hasFront && hasBack;
-
 		container.createEl('p', {
-			text: compatible
-				? 'Basic compatibility: supported. Field mapping will be configured next.'
-				: 'Partial compatibility: this note type does not contain both "Front" and "Back".',
-			cls: compatible
-				? 'deutsch-assistant-status-success'
-				: 'deutsch-assistant-status-error',
+			text: 'You can leave fields unused or assign the same vocabulary data to multiple fields.',
+			cls: 'deutsch-assistant-field-mapping-hint',
 		});
+
+		this.mappingStatusContainer = container.createEl('p');
+		this.updateMappingStatus();
+	}
+
+	private updateMappingStatus(): void {
+		if (!this.mappingStatusContainer) {
+			return;
+		}
+
+		const values = Object.values(this.fieldMapping);
+
+		const hasLemma = values.includes('lemma');
+		const hasTranslation = values.includes('translation');
+
+		const missing: string[] = [];
+
+		if (!hasLemma) {
+			missing.push('Lemma');
+		}
+
+		if (!hasTranslation) {
+			missing.push('Translation');
+		}
+
+		this.mappingStatusContainer.empty();
+
+		if (missing.length === 0) {
+			this.mappingStatusContainer.setText('Field mapping is ready.');
+			this.mappingStatusContainer.className =
+				'deutsch-assistant-status-success';
+
+			return;
+		}
+
+		this.mappingStatusContainer.setText(
+			`Please map at least one field to ${missing.join(' and ')}.`,
+		);
+
+		this.mappingStatusContainer.className =
+			'deutsch-assistant-status-error';
+	}
+
+	private saveCurrentMapping(): void {
+		if (!this.selectedModelName) {
+			return;
+		}
+
+		this.savedFieldMappings[this.selectedModelName] = {
+			...this.fieldMapping,
+		};
+
+		this.notifySelectionChange();
 	}
 
 	private notifySelectionChange(): void {
@@ -298,7 +437,13 @@ export class AnkiSettingsSection {
 		void this.onSelectionChange(
 			this.selectedDeckName,
 			this.selectedModelName,
-		);
+			{ ...this.savedFieldMappings },
+		).catch((error: unknown) => {
+			console.error(
+				'Deutsch Assistant: failed to save Anki settings',
+				error,
+			);
+		});
 	}
 
 	getSelection(): AnkiSelection {
@@ -306,6 +451,7 @@ export class AnkiSettingsSection {
 			deckName: this.selectedDeckName,
 			modelName: this.selectedModelName,
 			modelFields: [...this.selectedModelFields],
+			fieldMapping: { ...this.fieldMapping },
 		};
 	}
 }

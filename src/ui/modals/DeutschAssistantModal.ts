@@ -1,49 +1,79 @@
-import { App, Modal } from 'obsidian';
-import { GeminiService } from '../services/GeminiService';
-import type { RecognizedWord } from '../services/GeminiService';
-import { AnkiImportService } from '../services/AnkiImportService';
-import { AnkiSettingsSection, ImageUploadSection, VocabularyEditor } from '../ui/components/index';
+import { App, Modal, setIcon } from 'obsidian';
+
+import { GeminiService } from '../../services/GeminiService';
+import type { RecognizedWord } from '../../services/GeminiService';
+import { AnkiImportService } from '../../services/AnkiImportService';
+import { BookLibraryService } from '../../services/BookLibraryService';
+
+import type { BookInfo } from '../../services/BookLibraryService';
+import type { FieldMapping } from '../components/AnkiSettingsSection';
+
+import {
+	AnkiSettingsSection,
+	ImageUploadSection,
+	VocabularyEditor,
+} from '../components/index';
+
+import { BookLibraryModal } from './BookLibraryModal';
+
 export class DeutschAssistantModal extends Modal {
 	private readonly apiKey: string;
 	private recognizedWords: RecognizedWord[] = [];
 
 	private selectedFile: File | null = null;
-	private previewUrl: string | null = null;
+	private selectedBookPath: string | null;
+	private selectedBook: BookInfo | null = null;
+
 	private isAnalyzing = false;
 	private isImporting = false;
+	private isSavingPage = false;
 
 	private readonly defaultDeck: string;
-	private ankiSettings: AnkiSettingsSection | null = null;
-	private imageUpload: ImageUploadSection | null = null;
 	private readonly defaultModel: string;
+	private readonly savedFieldMappings: Record<string, FieldMapping>;
 
 	private readonly onSelectionChange?: (
 		deckName: string,
 		modelName: string,
+		fieldMappings: Record<string, FieldMapping>,
 	) => Promise<void>;
 
-	private previewContainer: HTMLDivElement | null = null;
+	private readonly onBookSelected: (book: BookInfo) => Promise<void>;
+
+	private ankiSettings: AnkiSettingsSection | null = null;
+	private imageUpload: ImageUploadSection | null = null;
+
 	private resultsContainer: HTMLDivElement | null = null;
 	private statusContainer: HTMLDivElement | null = null;
 	private analyzeButton: HTMLButtonElement | null = null;
 	private vocabularyEditor: VocabularyEditor | null = null;
+
+	private bookSummaryEl: HTMLSpanElement | null = null;
+	private savePageButton: HTMLButtonElement | null = null;
 
 	constructor(
 		app: App,
 		apiKey: string,
 		defaultDeck: string,
 		defaultModel: string,
-		onSelectionChange?: (
+		savedFieldMappings: Record<string, FieldMapping>,
+		selectedBookPath: string | null,
+		onSelectionChange: (
 			deckName: string,
 			modelName: string,
+			fieldMappings: Record<string, FieldMapping>,
 		) => Promise<void>,
+		onBookSelected: (book: BookInfo) => Promise<void>,
 	) {
 		super(app);
 
 		this.apiKey = apiKey;
 		this.defaultDeck = defaultDeck;
 		this.defaultModel = defaultModel;
+		this.savedFieldMappings = savedFieldMappings;
+		this.selectedBookPath = selectedBookPath;
 		this.onSelectionChange = onSelectionChange;
+		this.onBookSelected = onBookSelected;
 	}
 
 	onOpen(): void {
@@ -62,8 +92,8 @@ export class DeutschAssistantModal extends Modal {
 		});
 
 		this.createAnkiSection(contentEl);
-
 		this.createImageUploadSection(contentEl);
+		this.createBookControls(contentEl);
 
 		this.statusContainer = contentEl.createDiv({
 			cls: 'deutsch-assistant-status',
@@ -105,6 +135,8 @@ export class DeutschAssistantModal extends Modal {
 		closeButton.addEventListener('click', () => {
 			this.close();
 		});
+
+		void this.loadSelectedBook();
 	}
 
 	private createImageUploadSection(container: HTMLElement): void {
@@ -118,6 +150,8 @@ export class DeutschAssistantModal extends Modal {
 				if (this.analyzeButton) {
 					this.analyzeButton.disabled = !file;
 				}
+
+				this.updateSaveButton();
 			},
 
 			onStatus: (message, type) => {
@@ -128,11 +162,184 @@ export class DeutschAssistantModal extends Modal {
 		this.imageUpload.render();
 	}
 
+	private createBookControls(container: HTMLElement): void {
+		const controls = container.createDiv({
+			cls: 'deutsch-assistant-book-controls',
+		});
+
+		const bookInfo = controls.createDiv({
+			cls: 'deutsch-assistant-book-current',
+		});
+
+		const bookIcon = bookInfo.createSpan({
+			cls: 'deutsch-assistant-book-current-icon',
+		});
+
+		setIcon(bookIcon, 'book-open');
+
+		this.bookSummaryEl = bookInfo.createSpan({
+			text: 'No book selected',
+			cls: 'deutsch-assistant-book-current-label',
+		});
+
+		const actions = controls.createDiv({
+			cls: 'deutsch-assistant-book-actions',
+		});
+
+		const settingsButton = actions.createEl('button', {
+			cls: 'deutsch-assistant-icon-button',
+			attr: {
+				'aria-label': 'Manage books',
+				title: 'Manage books',
+			},
+		});
+
+		setIcon(settingsButton, 'settings');
+
+		settingsButton.addEventListener('click', () => {
+			this.openBookLibrary();
+		});
+
+		this.savePageButton = actions.createEl('button', {
+			cls: 'deutsch-assistant-icon-button',
+			attr: {
+				'aria-label': 'Save page',
+				title: 'Save page',
+			},
+		});
+
+		setIcon(this.savePageButton, 'save');
+
+		this.savePageButton.addEventListener('click', () => {
+			void this.savePage();
+		});
+
+		this.updateBookSummary();
+		this.updateSaveButton();
+	}
+
+	private async loadSelectedBook(): Promise<void> {
+		if (!this.selectedBookPath) {
+			this.updateBookSummary();
+			return;
+		}
+
+		try {
+			const books = await BookLibraryService.getBooks(this.app);
+
+			this.selectedBook =
+				books.find((book) => book.path === this.selectedBookPath) ??
+				null;
+
+			this.updateBookSummary();
+			this.updateSaveButton();
+		} catch (error) {
+			console.error(
+				'Deutsch Assistant: Could not load selected book',
+				error,
+			);
+		}
+	}
+
+	private updateBookSummary(): void {
+		if (!this.bookSummaryEl) {
+			return;
+		}
+
+		if (!this.selectedBook) {
+			this.bookSummaryEl.setText('No book selected');
+			return;
+		}
+
+		const pagesLabel = this.selectedBook.pageCount === 1 ? 'page' : 'pages';
+
+		this.bookSummaryEl.setText(
+			`${this.selectedBook.name} · ${this.selectedBook.pageCount} ${pagesLabel}`,
+		);
+	}
+
+	private updateSaveButton(): void {
+		if (!this.savePageButton) {
+			return;
+		}
+
+		this.savePageButton.disabled = !this.selectedFile || this.isSavingPage;
+
+		this.savePageButton.toggleClass(
+			'is-disabled',
+			this.savePageButton.disabled,
+		);
+	}
+
+	private openBookLibrary(): void {
+		new BookLibraryModal(this.app, this.selectedBookPath, async (book) => {
+			this.selectedBook = book;
+			this.selectedBookPath = book.path;
+
+			await this.onBookSelected(book);
+
+			this.updateBookSummary();
+			this.updateSaveButton();
+
+			this.showStatus(`Selected book: ${book.name}.`, 'success');
+		}).open();
+	}
+
+	private async savePage(): Promise<void> {
+		if (!this.selectedFile || this.isSavingPage) {
+			return;
+		}
+
+		if (!this.selectedBook) {
+			this.showStatus('Select a book before saving the page.', 'error');
+
+			this.openBookLibrary();
+			return;
+		}
+
+		this.isSavingPage = true;
+		this.updateSaveButton();
+
+		try {
+			const savedPage = await BookLibraryService.savePage(
+				this.app,
+				this.selectedBook.path,
+				this.selectedFile,
+			);
+
+			const books = await BookLibraryService.getBooks(this.app);
+
+			this.selectedBook =
+				books.find((book) => book.path === this.selectedBookPath) ??
+				this.selectedBook;
+
+			this.updateBookSummary();
+
+			this.showStatus(
+				`Page ${savedPage.pageNumber} saved to "${savedPage.bookName}".`,
+				'success',
+			);
+		} catch (error) {
+			console.error('Deutsch Assistant: Could not save book page', error);
+
+			this.showStatus(
+				error instanceof Error
+					? error.message
+					: 'Could not save the page.',
+				'error',
+			);
+		} finally {
+			this.isSavingPage = false;
+			this.updateSaveButton();
+		}
+	}
+
 	private createAnkiSection(container: HTMLElement): void {
 		this.ankiSettings = new AnkiSettingsSection(
 			container,
 			this.defaultDeck,
 			this.defaultModel,
+			this.savedFieldMappings,
 			(message, type) => this.showStatus(message, type),
 			this.onSelectionChange,
 		);
@@ -159,6 +366,7 @@ export class DeutschAssistantModal extends Modal {
 		this.setAnalyzeButtonState(true, 'Analyzing...');
 
 		this.resultsContainer?.empty();
+
 		this.showStatus(
 			'Gemini is analyzing the image. Please wait...',
 			'success',
@@ -196,6 +404,7 @@ export class DeutschAssistantModal extends Modal {
 		if (this.isImporting) {
 			return;
 		}
+
 		this.isImporting = true;
 		this.vocabularyEditor?.setImporting(true);
 
@@ -223,6 +432,7 @@ export class DeutschAssistantModal extends Modal {
 				selection.deckName,
 				selection.modelName,
 				selection.modelFields,
+				selection.fieldMapping,
 			);
 
 			this.showStatus(
@@ -274,10 +484,14 @@ export class DeutschAssistantModal extends Modal {
 
 		this.selectedFile = null;
 		this.recognizedWords = [];
+		this.selectedBook = null;
 
 		this.imageUpload = null;
 		this.vocabularyEditor = null;
 		this.ankiSettings = null;
+
+		this.bookSummaryEl = null;
+		this.savePageButton = null;
 
 		this.contentEl.empty();
 	}

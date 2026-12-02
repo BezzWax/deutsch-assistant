@@ -2,6 +2,7 @@
 import { AnkiService } from './AnkiService';
 import type { AnkiNote } from './AnkiService';
 import type { RecognizedWord } from './GeminiService';
+import type { FieldMapping, VocabularyField } from '../ui/components/AnkiSettingsSection';
 
 export class AnkiImportService {
 	static async importWords(
@@ -9,6 +10,7 @@ export class AnkiImportService {
 		deckName: string,
 		modelName: string,
 		modelFields: string[],
+		fieldMapping: FieldMapping,
 	): Promise<{
 		added: number;
 		failed: number;
@@ -26,15 +28,7 @@ export class AnkiImportService {
 			throw new Error('Please select an Anki note type.');
 		}
 
-		if (
-			!modelFields.includes('Front') ||
-			!modelFields.includes('Back')
-		) {
-			throw new Error(
-				'Selected note type must contain "Front" and "Back" fields.',
-			);
-		}
-
+		this.validateMapping(modelFields, fieldMapping);
 		this.validateWords(words);
 
 		const notes = this.prepareNotes(
@@ -42,9 +36,38 @@ export class AnkiImportService {
 			deckName,
 			modelName,
 			modelFields,
+			fieldMapping,
 		);
 
 		return AnkiService.importNotes(notes);
+	}
+
+	private static validateMapping(
+		modelFields: string[],
+		fieldMapping: FieldMapping,
+	): void {
+		if (modelFields.length === 0) {
+			throw new Error('The selected note type has no available fields.');
+		}
+
+		const mappedFields = Object.entries(fieldMapping)
+			.filter(
+				([field, source]) =>
+					modelFields.includes(field) && source !== 'none',
+			)
+			.map(([, source]) => source);
+
+		if (!mappedFields.includes('lemma')) {
+			throw new Error(
+				'Please map at least one Anki field to Lemma.',
+			);
+		}
+
+		if (!mappedFields.includes('translation')) {
+			throw new Error(
+				'Please map at least one Anki field to Translation.',
+			);
+		}
 	}
 
 	private static validateWords(words: RecognizedWord[]): void {
@@ -85,28 +108,24 @@ export class AnkiImportService {
 		deckName: string,
 		modelName: string,
 		modelFields: string[],
+		fieldMapping: FieldMapping,
 	): AnkiNote[] {
 		return words.map((word) => {
 			const fields: Record<string, string> = {};
 
-			// Initialize all fields available in the selected note type.
 			for (const field of modelFields) {
 				fields[field] = '';
 			}
 
-			// Map vocabulary data to matching Anki fields.
-			const fieldValues: Record<string, string> = {
-				Front: word.lemma.trim(),
-				Original: word.original.trim(),
-				PartOfSpeech: word.partOfSpeech.trim(),
-				Forms: word.forms.trim(),
-				Back: word.translation.trim(),
-				Context: word.context.trim(),
-			};
+			for (const [ankiField, source] of Object.entries(fieldMapping)) {
+				if (!modelFields.includes(ankiField)) {
+					continue;
+				}
 
-			for (const [field, value] of Object.entries(fieldValues)) {
-				if (modelFields.includes(field)) {
-					fields[field] = value;
+				const value = this.getWordValue(word, source);
+
+				if (value !== null) {
+					fields[ankiField] = value;
 				}
 			}
 
@@ -117,5 +136,33 @@ export class AnkiImportService {
 				tags: ['deutsch-assistant'],
 			};
 		});
+	}
+
+	private static getWordValue(
+		word: RecognizedWord,
+		source: VocabularyField,
+	): string | null {
+		switch (source) {
+			case 'lemma':
+				return word.lemma.trim();
+
+			case 'original':
+				return word.original.trim();
+
+			case 'forms':
+				return word.forms.trim();
+
+			case 'partOfSpeech':
+				return word.partOfSpeech.trim();
+
+			case 'translation':
+				return word.translation.trim();
+
+			case 'context':
+				return word.context.trim();
+
+			case 'none':
+				return null;
+		}
 	}
 }
