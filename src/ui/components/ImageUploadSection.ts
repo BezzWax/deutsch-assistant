@@ -1,11 +1,5 @@
 import { ImageService } from '../../services/ImageService';
-
-type StatusType = 'success' | 'error';
-
-interface ImageUploadCallbacks {
-	onFileSelected: (file: File | null) => void;
-	onStatus: (message: string, type: StatusType) => void;
-}
+import type { ImageUploadCallbacks } from './types';
 
 export class ImageUploadSection {
 	private readonly container: HTMLElement;

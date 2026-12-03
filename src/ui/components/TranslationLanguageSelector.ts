@@ -4,10 +4,7 @@ import {
 	TRANSLATION_LANGUAGES,
 	TranslationLanguage,
 } from '../../components/TranslationLanguageSelector';
-
-interface TranslationLanguageSelectorCallbacks {
-	onChange: (language: TranslationLanguage) => void | Promise<void>;
-}
+import type { TranslationLanguageSelectorCallbacks } from './types';
 
 export class TranslationLanguageSelector {
 	private readonly container: HTMLElement;

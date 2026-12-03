@@ -1,10 +1,7 @@
+import type { FieldMapping, VocabularyField } from '../ui/components/types';
 import { AnkiService } from './AnkiService';
 import type { AnkiNote, AnkiNoteInfo } from './AnkiService';
 import type { RecognizedWord } from './GeminiService';
-import type {
-	FieldMapping,
-	VocabularyField,
-} from '../ui/components/AnkiSettingsSection';
 
 export interface UpdateWordsResult {
 	updated: number;

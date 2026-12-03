@@ -6,7 +6,6 @@ import { AnkiImportService } from '../../services/AnkiImportService';
 import { BookLibraryService } from '../../services/BookLibraryService';
 
 import type { BookInfo } from '../../services/BookLibraryService';
-import type { FieldMapping } from '../components/AnkiSettingsSection';
 
 import {
 	AnkiSettingsSection,
@@ -21,6 +20,7 @@ import {
 	getTranslationLanguage,
 	type TranslationLanguage,
 } from '../../components/TranslationLanguageSelector';
+import { FieldMapping } from '../components/types';
 
 export class DeutschAssistantModal extends Modal {
 	private readonly apiKey: string;

@@ -4,14 +4,7 @@ import {
 	BookLibraryService,
 	type BookInfo,
 } from '../../services/BookLibraryService';
-
-type StatusType = 'success' | 'error';
-
-interface BookLibraryCallbacks {
-	getSelectedFile: () => File | null;
-	onStatus: (message: string, type: StatusType) => void;
-	onPageSaved?: () => void;
-}
+import type { BookLibraryCallbacks } from './types';
 
 export class BookLibrarySection {
 	private readonly app: App;

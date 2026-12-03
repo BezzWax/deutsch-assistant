@@ -7,8 +7,8 @@ import {
 	DEFAULT_TRANSLATION_LANGUAGE,
 	getTranslationLanguage,
 } from './components/TranslationLanguageSelector';
-import type { FieldMapping } from './ui/components/AnkiSettingsSection';
 import type { BookInfo } from './services/BookLibraryService';
+import type { FieldMapping } from './ui/components/types';
 
 export interface DeutschAssistantSettings {
 	defaultDeck: string;

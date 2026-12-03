@@ -1,54 +1,12 @@
 import { AnkiService } from '../../services/AnkiService';
-
-export type VocabularyField =
-	| 'lemma'
-	| 'original'
-	| 'forms'
-	| 'partOfSpeech'
-	| 'translation'
-	| 'context'
-	| 'none';
-
-export type FieldMapping = Record<string, VocabularyField>;
-
-export interface AnkiSelection {
-	deckName: string;
-	modelName: string;
-	modelFields: string[];
-	fieldMapping: FieldMapping;
-}
-
-type StatusType = 'success' | 'error';
-
-type StatusCallback = (message: string, type: StatusType) => void;
-
-type SelectionChangeCallback = (
-	deckName: string,
-	modelName: string,
-	fieldMappings: Record<string, FieldMapping>,
-) => Promise<void>;
-
-const FIELD_OPTIONS: {
-	value: VocabularyField;
-	label: string;
-}[] = [
-	{ value: 'none', label: 'Do not use' },
-	{ value: 'lemma', label: 'Lemma' },
-	{ value: 'original', label: 'Original word' },
-	{ value: 'forms', label: 'Forms' },
-	{ value: 'partOfSpeech', label: 'Part of speech' },
-	{ value: 'translation', label: 'Translation' },
-	{ value: 'context', label: 'Context' },
-];
-
-const DEFAULT_FIELD_MAPPING: Record<string, VocabularyField> = {
-	Front: 'lemma',
-	Original: 'original',
-	Forms: 'forms',
-	PartOfSpeech: 'partOfSpeech',
-	Back: 'translation',
-	Context: 'context',
-};
+import { DEFAULT_FIELD_MAPPING, FIELD_OPTIONS } from './contstants';
+import {
+	AnkiSelection,
+	FieldMapping,
+	SelectionChangeCallback,
+	StatusCallback,
+	VocabularyField,
+} from './types';
 
 export class AnkiSettingsSection {
 	private readonly container: HTMLElement;
@@ -100,12 +58,12 @@ export class AnkiSettingsSection {
 			cls: 'deutsch-assistant-anki-summary-content',
 		});
 
-		summaryContent.createEl('span', {
+		summaryContent.createSpan({
 			text: 'Anki settings',
 			cls: 'deutsch-assistant-anki-summary-title',
 		});
 
-		summaryContent.createEl('span', {
+		summaryContent.createSpan({
 			text: 'Configure deck, note type and field mapping',
 			cls: 'deutsch-assistant-anki-summary-description',
 		});
@@ -273,7 +231,7 @@ export class AnkiSettingsSection {
 			this.selectedModelFields = fields;
 			this.initializeFieldMapping();
 			this.renderModelFields();
-		} catch (error) {
+		} catch {
 			if (this.selectedModelName !== modelName) {
 				return;
 			}
