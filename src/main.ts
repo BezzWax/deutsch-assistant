@@ -1,12 +1,15 @@
+
 import { Notice, Plugin } from 'obsidian';
 
 import { DeutschAssistantModal } from './ui/modals';
 import { DeutschAssistantSettingsTab } from './settings/SettingsTab';
 import { AnkiService } from './services/AnkiService';
+
 import {
 	DEFAULT_TRANSLATION_LANGUAGE,
 	getTranslationLanguage,
 } from './components/TranslationLanguageSelector';
+
 import type { BookInfo } from './services/BookLibraryService';
 import type { FieldMapping } from './ui/components/types';
 
@@ -15,6 +18,7 @@ export interface DeutschAssistantSettings {
 	defaultModel: string;
 	geminiApiKey: string;
 	fieldMappings: Record<string, FieldMapping>;
+	expressionFieldMappings: Record<string, FieldMapping>;
 	selectedBookPath: string | null;
 	translationLanguage: string;
 }
@@ -24,6 +28,7 @@ const DEFAULT_SETTINGS: DeutschAssistantSettings = {
 	defaultModel: '',
 	geminiApiKey: '',
 	fieldMappings: {},
+	expressionFieldMappings: {},
 	selectedBookPath: null,
 	translationLanguage: DEFAULT_TRANSLATION_LANGUAGE,
 };
@@ -79,24 +84,32 @@ export default class DeutschAssistantPlugin extends Plugin {
 			this.settings.defaultDeck,
 			this.settings.defaultModel,
 			this.settings.fieldMappings,
+			this.settings.expressionFieldMappings,
 			this.settings.selectedBookPath,
 			this.settings.translationLanguage,
 
-			async (deckName, modelName, fieldMappings) => {
+			async (
+				deckName: string,
+				modelName: string,
+				fieldMappings: Record<string, FieldMapping>,
+				expressionFieldMappings: Record<string, FieldMapping>,
+			): Promise<void> => {
 				this.settings.defaultDeck = deckName;
 				this.settings.defaultModel = modelName;
 				this.settings.fieldMappings = fieldMappings;
+				this.settings.expressionFieldMappings =
+					expressionFieldMappings;
 
 				await this.saveSettings();
 			},
 
-			async (book: BookInfo) => {
+			async (book: BookInfo): Promise<void> => {
 				this.settings.selectedBookPath = book.path;
 
 				await this.saveSettings();
 			},
 
-			async (languageCode: string) => {
+			async (languageCode: string): Promise<void> => {
 				this.settings.translationLanguage = languageCode;
 
 				await this.saveSettings();
@@ -110,6 +123,15 @@ export default class DeutschAssistantPlugin extends Plugin {
 
 		const fieldMappings = isRecord(savedSettings.fieldMappings)
 			? (savedSettings.fieldMappings as Record<string, FieldMapping>)
+			: {};
+
+		const expressionFieldMappings = isRecord(
+			savedSettings.expressionFieldMappings,
+		)
+			? (savedSettings.expressionFieldMappings as Record<
+					string,
+					FieldMapping
+				>)
 			: {};
 
 		const selectedBookPath =
@@ -139,6 +161,7 @@ export default class DeutschAssistantPlugin extends Plugin {
 					: DEFAULT_SETTINGS.geminiApiKey,
 
 			fieldMappings,
+			expressionFieldMappings,
 			selectedBookPath,
 			translationLanguage:
 				getTranslationLanguage(translationLanguage).code,

@@ -7,10 +7,60 @@ If your plugin does not need CSS, delete this file.
 
 */
 
+/* ================================
+   Main Modal
+================================ */
 
-.deutsch-assistant-modal {
-  min-width: 450px;
+.modal.deutsch-assistant-modal {
+	width: min(900px, calc(100vw - 48px));
+	max-width: calc(100vw - 48px);
+	min-width: 0;
+	box-sizing: border-box;
 }
+
+.deutsch-assistant-modal-content {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+	overflow-x: hidden;
+}
+
+.deutsch-assistant-modal-content > * {
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+	.modal.deutsch-assistant-modal {
+		width: calc(100vw - 24px);
+		max-width: calc(100vw - 24px);
+	}
+}
+
+
+.deutsch-assistant-dropzone {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.deutsch-assistant-dropzone > * {
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.deutsch-assistant-description,
+.deutsch-assistant-file-info,
+.deutsch-assistant-book-controls {
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
 
 .deutsch-assistant-description {
   color: var(--text-muted);
@@ -108,10 +158,6 @@ If your plugin does not need CSS, delete this file.
   margin-top: 24px;
 }
 
-.deutsch-assistant-results {
-  margin-top: 24px;
-}
-
 .deutsch-assistant-word-heading strong {
   font-size: 16px;
 }
@@ -138,76 +184,8 @@ If your plugin does not need CSS, delete this file.
   color: var(--text-muted);
 }
 
-.deutsch-assistant-results-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.deutsch-assistant-results-header h3 {
-  margin: 0;
-}
-
-.deutsch-assistant-word-card {
-  padding: 16px;
-  margin-top: 14px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 10px;
-  background: var(--background-secondary);
-}
-
-.deutsch-assistant-word-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
 .deutsch-assistant-remove-word {
   color: var(--text-error);
-}
-
-.deutsch-assistant-editor-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.deutsch-assistant-editor-field label {
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.deutsch-assistant-editor-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 9px 10px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 6px;
-  background: var(--background-primary);
-  color: var(--text-normal);
-  font-family: inherit;
-  font-size: 13px;
-}
-
-.deutsch-assistant-editor-input:focus {
-  border-color: var(--interactive-accent);
-  outline: none;
-}
-
-textarea.deutsch-assistant-editor-input {
-  resize: vertical;
-  min-height: 65px;
-}
-
-.deutsch-assistant-word-confidence {
-  margin-top: 14px;
-  color: var(--text-faint);
-  font-size: 11px;
 }
 
 
@@ -318,14 +296,6 @@ textarea.deutsch-assistant-editor-input {
     border-top: 1px solid var(--background-modifier-border);
     border-radius: 0;
     background: transparent;
-}
-
-.deutsch-assistant-editor-actions {
-  display: flex;
-
-  button {
-    margin: 5px;
-  }
 }
 
 .deutsch-assistant-field-mapping-description,
@@ -891,4 +861,335 @@ textarea.deutsch-assistant-editor-input {
 .deutsch-assistant-update-button:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;
+}
+
+
+/* ================================
+   Modal layout
+================================ */
+
+.deutsch-assistant-modal {
+	width: min(900px, calc(100vw - 48px));
+	max-width: 900px;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.deutsch-assistant-results {
+	width: 100%;
+	min-width: 0;
+	margin-top: 28px;
+	overflow-x: hidden;
+	box-sizing: border-box;
+}
+
+/* ================================
+   Results header
+================================ */
+
+.deutsch-assistant-results-header {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 5px;
+	margin-bottom: 18px;
+	min-width: 0;
+}
+
+.deutsch-assistant-results-header h3 {
+	margin: 0;
+	font-size: 21px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.deutsch-assistant-results-count {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 13px;
+}
+
+/* ================================
+   Editor actions
+================================ */
+
+.deutsch-assistant-editor-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+	margin-bottom: 24px;
+}
+
+.deutsch-assistant-editor-actions button {
+	margin: 0;
+	min-height: 36px;
+	padding: 7px 13px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+
+.deutsch-assistant-editor-actions button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.deutsch-assistant-editor-actions .mod-cta {
+	font-weight: 600;
+}
+
+.deutsch-assistant-add-button {
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+}
+
+.deutsch-assistant-add-button:hover:not(:disabled) {
+	background: var(--background-modifier-hover);
+}
+
+.deutsch-assistant-update-button {
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+}
+
+.deutsch-assistant-update-button:hover:not(:disabled) {
+	background: var(--background-modifier-hover);
+}
+
+/* ================================
+   Results sections
+================================ */
+
+.deutsch-assistant-results-section {
+	width: 100%;
+	min-width: 0;
+	margin-top: 24px;
+}
+
+.deutsch-assistant-results-section h4 {
+	margin: 0 0 14px;
+	font-size: 17px;
+	font-weight: 650;
+}
+
+/* ================================
+   Word and expression cards
+================================ */
+
+.deutsch-assistant-word-card {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 20px;
+	margin: 0 0 14px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 12px;
+	background: var(--background-secondary);
+	transition: border-color 0.2s ease;
+}
+
+.deutsch-assistant-word-card:hover {
+	border-color: var(--background-modifier-border-hover);
+}
+
+.deutsch-assistant-expression-card {
+	border-left: 3px solid var(--interactive-accent);
+}
+
+.deutsch-assistant-word-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 20px;
+}
+
+.deutsch-assistant-word-heading strong {
+	font-size: 15px;
+	font-weight: 650;
+}
+
+.deutsch-assistant-remove-word {
+	flex-shrink: 0;
+	padding: 5px 10px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+.deutsch-assistant-remove-word:hover {
+	border-color: var(--text-error);
+	color: var(--text-error);
+	background: var(--background-modifier-hover);
+}
+
+/* ================================
+   Editor fields
+================================ */
+
+.deutsch-assistant-editor-field {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	width: 100%;
+	min-width: 0;
+	margin-bottom: 15px;
+}
+
+.deutsch-assistant-editor-field:last-of-type {
+	margin-bottom: 0;
+}
+
+.deutsch-assistant-editor-field label {
+	color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.deutsch-assistant-editor-input {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	min-height: 39px;
+	box-sizing: border-box;
+	padding: 9px 12px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-family: inherit;
+	font-size: 13px;
+	line-height: 1.5;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease;
+}
+
+.deutsch-assistant-editor-input:hover {
+	border-color: var(--background-modifier-border-hover);
+}
+
+.deutsch-assistant-editor-input:focus {
+	border-color: var(--interactive-accent);
+	outline: none;
+	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+textarea.deutsch-assistant-editor-input {
+	min-height: 80px;
+	resize: vertical;
+}
+
+/* ================================
+   Confidence indicator
+================================ */
+
+.deutsch-assistant-word-confidence {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--background-modifier-border);
+	color: var(--text-faint);
+	font-size: 11px;
+}
+
+/* ================================
+   Empty results
+================================ */
+
+.deutsch-assistant-empty-results {
+	padding: 20px;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: 10px;
+	color: var(--text-muted);
+	font-size: 13px;
+	text-align: center;
+}
+
+/* ================================
+   Responsive layout
+================================ */
+
+@media (max-width: 600px) {
+	.deutsch-assistant-modal {
+		width: calc(100vw - 24px);
+		max-width: none;
+	}
+
+	.deutsch-assistant-word-card {
+		padding: 14px;
+	}
+
+	.deutsch-assistant-editor-actions {
+		gap: 7px;
+	}
+
+	.deutsch-assistant-editor-actions button {
+		flex: 1 1 auto;
+	}
+
+	.deutsch-assistant-results-header h3 {
+		font-size: 19px;
+	}
+}
+
+@media (max-width: 380px) {
+	.deutsch-assistant-editor-actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.deutsch-assistant-editor-actions button {
+		width: 100%;
+	}
+}
+
+.deutsch-assistant-mapping-tabs {
+	display: flex;
+	width: 100%;
+	gap: 4px;
+	padding: 4px;
+	margin: 16px 0;
+	border-radius: 8px;
+	background: var(--background-secondary);
+}
+
+.deutsch-assistant-mapping-tab {
+	flex: 1;
+	padding: 8px 12px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-muted);
+	cursor: pointer;
+	font-weight: 500;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.deutsch-assistant-mapping-tab:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+}
+
+.deutsch-assistant-mapping-tab.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.deutsch-assistant-mapping-content {
+	margin-top: 12px;
 }

@@ -1,7 +1,20 @@
-import type { FieldMapping, VocabularyField } from '../ui/components/types';
+
+import type {
+	FieldMapping,
+	VocabularyField,
+} from '../ui/components/types';
+
 import { AnkiService } from './AnkiService';
-import type { AnkiNote, AnkiNoteInfo } from './AnkiService';
-import type { RecognizedWord } from './GeminiService';
+
+import type {
+	AnkiNote,
+	AnkiNoteInfo,
+} from './AnkiService';
+
+import type {
+	RecognizedExpression,
+	RecognizedWord,
+} from './GeminiService';
 
 export interface UpdateWordsResult {
 	updated: number;
@@ -9,6 +22,13 @@ export interface UpdateWordsResult {
 	ambiguous: number;
 	failed: number;
 	updatedNoteIds: number[];
+}
+
+export interface ImportExpressionsResult {
+	added: number;
+	skipped: number;
+	failed: number;
+	noteIds: number[];
 }
 
 export class AnkiImportService {
@@ -47,6 +67,238 @@ export class AnkiImportService {
 		);
 
 		return AnkiService.importNotes(notes);
+	}
+
+	static async importExpressions(
+		expressions: RecognizedExpression[],
+		deckName: string,
+		modelName: string,
+		modelFields: string[],
+		fieldMapping: FieldMapping,
+	): Promise<ImportExpressionsResult> {
+		if (expressions.length === 0) {
+			throw new Error('There are no expressions to import.');
+		}
+
+		if (!deckName) {
+			throw new Error('Please select an Anki deck.');
+		}
+
+		if (!modelName) {
+			throw new Error('Please select an Anki note type.');
+		}
+
+		this.validateExpressionMapping(modelFields, fieldMapping);
+		this.validateExpressions(expressions);
+
+		const expressionField = Object.entries(fieldMapping).find(
+			([ankiField, source]) =>
+				modelFields.includes(ankiField) && source === 'expression',
+		)?.[0];
+
+		if (!expressionField) {
+			throw new Error(
+				'Please map an Anki field to Expression before importing.',
+			);
+		}
+
+		// Find notes in the selected deck.
+		const query = `deck:"${this.escapeSearchValue(deckName)}"`;
+
+		const noteIds = await AnkiService.findNotes(query);
+		const existingNotes = await AnkiService.getNotesInfo(noteIds);
+
+		// Only compare notes using the selected note type.
+		const deckNotes = existingNotes.filter(
+			(note) => note.modelName === modelName,
+		);
+
+		const existingExpressions = new Set(
+			deckNotes
+				.map((note) =>
+					this.normalizeValue(
+						note.fields[expressionField]?.value ?? '',
+					),
+				)
+				.filter(Boolean),
+		);
+
+		const uniqueExpressions: RecognizedExpression[] = [];
+		const seenExpressions = new Set<string>();
+
+		let skipped = 0;
+
+		for (const expression of expressions) {
+			const normalized = this.normalizeValue(expression.original);
+
+			if (
+				existingExpressions.has(normalized) ||
+				seenExpressions.has(normalized)
+			) {
+				skipped++;
+				continue;
+			}
+
+			seenExpressions.add(normalized);
+			uniqueExpressions.push(expression);
+		}
+
+		if (uniqueExpressions.length === 0) {
+			return {
+				added: 0,
+				skipped,
+				failed: 0,
+				noteIds: [],
+			};
+		}
+
+		const notes = this.prepareExpressionNotes(
+			uniqueExpressions,
+			deckName,
+			modelName,
+			modelFields,
+			fieldMapping,
+		);
+
+		const result = await AnkiService.importNotes(notes);
+
+		return {
+			added: result.added,
+			skipped: skipped + result.failed,
+			failed: 0,
+			noteIds: result.noteIds,
+		};
+	}
+
+	private static validateExpressionMapping(
+		modelFields: string[],
+		fieldMapping: FieldMapping,
+	): void {
+		if (modelFields.length === 0) {
+			throw new Error('The selected note type has no available fields.');
+		}
+
+		const mappedFields = Object.entries(fieldMapping)
+			.filter(
+				([field, source]) =>
+					modelFields.includes(field) && source !== 'none',
+			)
+			.map(([, source]) => source);
+
+		if (!mappedFields.includes('expression')) {
+			throw new Error(
+				'Please map at least one Anki field to Expression.',
+			);
+		}
+
+		if (!mappedFields.includes('translation')) {
+			throw new Error(
+				'Please map at least one Anki field to Translation.',
+			);
+		}
+	}
+
+	private static validateExpressions(
+		expressions: RecognizedExpression[],
+	): void {
+		const invalidExpressions = expressions
+			.map((expression, index) => ({
+				index: index + 1,
+				missingExpression: !expression.original.trim(),
+				missingTranslation: !expression.translation.trim(),
+			}))
+			.filter(
+				(expression) =>
+					expression.missingExpression ||
+					expression.missingTranslation,
+			);
+
+		if (invalidExpressions.length === 0) {
+			return;
+		}
+
+		const details = invalidExpressions
+			.map((expression) => {
+				const missing = [
+					expression.missingExpression ? 'Expression' : '',
+					expression.missingTranslation ? 'Translation' : '',
+				]
+					.filter(Boolean)
+					.join(' and ');
+
+				return `Expression ${expression.index}: missing ${missing}`;
+			})
+			.join('; ');
+
+		throw new Error(
+			`Please complete required fields before importing. ${details}`,
+		);
+	}
+
+	private static prepareExpressionNotes(
+		expressions: RecognizedExpression[],
+		deckName: string,
+		modelName: string,
+		modelFields: string[],
+		fieldMapping: FieldMapping,
+	): AnkiNote[] {
+		return expressions.map((expression) => {
+			const fields: Record<string, string> = {};
+
+			for (const field of modelFields) {
+				fields[field] = '';
+			}
+
+			for (const [ankiField, source] of Object.entries(fieldMapping)) {
+				if (!modelFields.includes(ankiField)) {
+					continue;
+				}
+
+				const value = this.getExpressionValue(expression, source);
+
+				if (value !== null) {
+					fields[ankiField] = value;
+				}
+			}
+
+			return {
+				deckName,
+				modelName,
+				fields,
+				tags: ['deutsch-assistant'],
+			};
+		});
+	}
+
+	private static getExpressionValue(
+		expression: RecognizedExpression,
+		source: VocabularyField,
+	): string | null {
+		switch (source) {
+			case 'expression':
+				return expression.original.trim();
+
+			case 'type':
+				return expression.type.trim();
+
+			case 'translation':
+				return expression.translation.trim();
+
+			case 'meaning':
+				return expression.meaning.trim();
+
+			case 'grammaticalInfo':
+				return expression.grammaticalInfo.trim();
+
+			case 'example':
+				return expression.example.trim();
+
+			case 'context':
+				return expression.context.trim();
+
+			default:
+				return null;
+		}
 	}
 
 	/**
@@ -123,6 +375,7 @@ export class AnkiImportService {
 			}
 
 			const note = matches[0];
+
 			if (!note) {
 				result.notFound++;
 				continue;
@@ -146,14 +399,12 @@ export class AnkiImportService {
 				result.updated++;
 				result.updatedNoteIds.push(note.noteId);
 
-				// Keep the local copy in sync in case the same note
-				// is encountered again in the current operation.
 				for (const [field, value] of Object.entries(fields)) {
 					if (note.fields[field]) {
 						note.fields[field].value = value;
 					}
 				}
-			} catch (error) {
+			} catch {
 				result.failed++;
 			}
 		}
@@ -325,7 +576,7 @@ export class AnkiImportService {
 			case 'context':
 				return word.context.trim();
 
-			case 'none':
+			default:
 				return null;
 		}
 	}

@@ -1,12 +1,22 @@
+
 import { AnkiService } from '../../services/AnkiService';
-import { DEFAULT_FIELD_MAPPING, FIELD_OPTIONS } from './contstants';
+
 import {
+	DEFAULT_EXPRESSION_FIELD_MAPPING,
+	DEFAULT_FIELD_MAPPING,
+	EXPRESSION_FIELD_OPTIONS,
+	FIELD_OPTIONS,
+} from './contstants';
+
+import type {
 	AnkiSelection,
 	FieldMapping,
 	SelectionChangeCallback,
 	StatusCallback,
 	VocabularyField,
 } from './types';
+
+type MappingTab = 'words' | 'expressions';
 
 export class AnkiSettingsSection {
 	private readonly container: HTMLElement;
@@ -15,23 +25,32 @@ export class AnkiSettingsSection {
 	private readonly showStatus: StatusCallback;
 	private readonly onSelectionChange?: SelectionChangeCallback;
 
-	private savedFieldMappings: Record<string, FieldMapping>;
+	private readonly savedFieldMappings: Record<string, FieldMapping>;
+	private readonly savedExpressionFieldMappings: Record<string, FieldMapping>;
 
 	private deckSelect: HTMLSelectElement | null = null;
 	private modelSelect: HTMLSelectElement | null = null;
 	private modelFieldsContainer: HTMLDivElement | null = null;
+
 	private mappingStatusContainer: HTMLParagraphElement | null = null;
+	private expressionMappingStatusContainer: HTMLParagraphElement | null =
+		null;
 
 	private selectedDeckName = '';
 	private selectedModelName = '';
 	private selectedModelFields: string[] = [];
+
 	private fieldMapping: FieldMapping = {};
+	private expressionFieldMapping: FieldMapping = {};
+
+	private activeMappingTab: MappingTab = 'words';
 
 	constructor(
 		container: HTMLElement,
 		defaultDeck: string,
 		defaultModel: string,
 		savedFieldMappings: Record<string, FieldMapping>,
+		savedExpressionFieldMappings: Record<string, FieldMapping>,
 		showStatus: StatusCallback,
 		onSelectionChange?: SelectionChangeCallback,
 	) {
@@ -39,6 +58,9 @@ export class AnkiSettingsSection {
 		this.defaultDeck = defaultDeck;
 		this.defaultModel = defaultModel;
 		this.savedFieldMappings = { ...savedFieldMappings };
+		this.savedExpressionFieldMappings = {
+			...savedExpressionFieldMappings,
+		};
 		this.showStatus = showStatus;
 		this.onSelectionChange = onSelectionChange;
 	}
@@ -111,6 +133,7 @@ export class AnkiSettingsSection {
 		this.modelSelect.addEventListener('change', () => {
 			this.selectedModelName = this.modelSelect?.value ?? '';
 			this.notifySelectionChange();
+
 			void this.loadModelFields();
 		});
 	}
@@ -134,6 +157,7 @@ export class AnkiSettingsSection {
 			if (models.includes(this.defaultModel)) {
 				this.selectedModelName = this.defaultModel;
 				this.modelSelect.value = this.defaultModel;
+
 				await this.loadModelFields();
 			}
 
@@ -141,6 +165,8 @@ export class AnkiSettingsSection {
 				`Connected to Anki. Found ${decks.length} decks and ${models.length} note types.`,
 				'success',
 			);
+
+			this.notifySelectionChange();
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : 'Unknown Anki error.';
@@ -203,6 +229,8 @@ export class AnkiSettingsSection {
 		this.selectedModelName = '';
 		this.selectedModelFields = [];
 		this.fieldMapping = {};
+		this.expressionFieldMapping = {};
+
 		this.modelSelect.value = '';
 
 		this.modelFieldsContainer?.empty();
@@ -214,7 +242,13 @@ export class AnkiSettingsSection {
 		if (!modelName || !this.modelFieldsContainer) {
 			this.selectedModelFields = [];
 			this.fieldMapping = {};
+			this.expressionFieldMapping = {};
+
+			this.mappingStatusContainer = null;
+			this.expressionMappingStatusContainer = null;
+
 			this.modelFieldsContainer?.empty();
+
 			return;
 		}
 
@@ -229,8 +263,10 @@ export class AnkiSettingsSection {
 			}
 
 			this.selectedModelFields = fields;
+
 			this.initializeFieldMapping();
 			this.renderModelFields();
+			this.notifySelectionChange();
 		} catch {
 			if (this.selectedModelName !== modelName) {
 				return;
@@ -238,6 +274,11 @@ export class AnkiSettingsSection {
 
 			this.selectedModelFields = [];
 			this.fieldMapping = {};
+			this.expressionFieldMapping = {};
+
+			this.mappingStatusContainer = null;
+			this.expressionMappingStatusContainer = null;
+
 			this.modelFieldsContainer.empty();
 
 			this.modelFieldsContainer.setText(
@@ -249,6 +290,7 @@ export class AnkiSettingsSection {
 	private initializeFieldMapping(): void {
 		const savedMapping =
 			this.savedFieldMappings[this.selectedModelName] ?? {};
+
 		const mapping: FieldMapping = {};
 
 		for (const field of this.selectedModelFields) {
@@ -263,6 +305,26 @@ export class AnkiSettingsSection {
 		}
 
 		this.fieldMapping = mapping;
+
+		const savedExpressionMapping =
+			this.savedExpressionFieldMappings[this.selectedModelName] ?? {};
+
+		const expressionMapping: FieldMapping = {};
+
+		for (const field of this.selectedModelFields) {
+			const savedValue = savedExpressionMapping[field];
+
+			const validSavedValue = EXPRESSION_FIELD_OPTIONS.find(
+				(option) => option.value === savedValue,
+			)?.value;
+
+			expressionMapping[field] =
+				validSavedValue ??
+				DEFAULT_EXPRESSION_FIELD_MAPPING[field] ??
+				'none';
+		}
+
+		this.expressionFieldMapping = expressionMapping;
 	}
 
 	private renderModelFields(): void {
@@ -273,8 +335,91 @@ export class AnkiSettingsSection {
 		const container = this.modelFieldsContainer;
 		container.empty();
 
-		container.createEl('strong', {
-			text: 'Field Mapping',
+		this.mappingStatusContainer = null;
+		this.expressionMappingStatusContainer = null;
+
+		// Tabs
+		const tabsContainer = container.createDiv({
+			cls: 'deutsch-assistant-mapping-tabs',
+		});
+
+		const wordsButton = tabsContainer.createEl('button', {
+			text: 'Words',
+			cls: 'deutsch-assistant-mapping-tab',
+		});
+
+		wordsButton.type = 'button';
+
+		const expressionsButton = tabsContainer.createEl('button', {
+			text: 'Expressions',
+			cls: 'deutsch-assistant-mapping-tab',
+		});
+
+		expressionsButton.type = 'button';
+
+		const updateTabs = (): void => {
+			const wordsActive = this.activeMappingTab === 'words';
+
+			wordsButton.classList.toggle('is-active', wordsActive);
+			expressionsButton.classList.toggle('is-active', !wordsActive);
+
+			wordsButton.setAttribute(
+				'aria-pressed',
+				String(wordsActive),
+			);
+
+			expressionsButton.setAttribute(
+				'aria-pressed',
+				String(!wordsActive),
+			);
+		};
+
+		wordsButton.addEventListener('click', () => {
+			this.activeMappingTab = 'words';
+			updateTabs();
+			this.renderActiveMapping();
+		});
+
+		expressionsButton.addEventListener('click', () => {
+			this.activeMappingTab = 'expressions';
+			updateTabs();
+			this.renderActiveMapping();
+		});
+
+		updateTabs();
+
+		// Mapping content
+		this.renderActiveMapping();
+	}
+
+	private renderActiveMapping(): void {
+		if (!this.modelFieldsContainer) {
+			return;
+		}
+
+		const existingContent = this.modelFieldsContainer.querySelector(
+			'.deutsch-assistant-mapping-content',
+		);
+
+		existingContent?.remove();
+
+		this.mappingStatusContainer = null;
+		this.expressionMappingStatusContainer = null;
+
+		const content = this.modelFieldsContainer.createDiv({
+			cls: 'deutsch-assistant-mapping-content',
+		});
+
+		if (this.activeMappingTab === 'words') {
+			this.renderWordMapping(content);
+		} else {
+			this.renderExpressionMapping(content);
+		}
+	}
+
+	private renderWordMapping(container: HTMLElement): void {
+		container.createEl('h4', {
+			text: 'Vocabulary Field Mapping',
 		});
 
 		container.createEl('p', {
@@ -318,13 +463,69 @@ export class AnkiSettingsSection {
 			});
 		}
 
+		this.mappingStatusContainer = container.createEl('p');
+		this.updateMappingStatus();
+
 		container.createEl('p', {
 			text: 'You can leave fields unused or assign the same vocabulary data to multiple fields.',
 			cls: 'deutsch-assistant-field-mapping-hint',
 		});
+	}
 
-		this.mappingStatusContainer = container.createEl('p');
-		this.updateMappingStatus();
+	private renderExpressionMapping(container: HTMLElement): void {
+		container.createEl('h4', {
+			text: 'Expression Field Mapping',
+		});
+
+		container.createEl('p', {
+			text: 'Choose which expression data should be saved to each Anki field.',
+			cls: 'deutsch-assistant-field-mapping-description',
+		});
+
+		const mappingContainer = container.createDiv({
+			cls: 'deutsch-assistant-field-mapping',
+		});
+
+		for (const field of this.selectedModelFields) {
+			const row = mappingContainer.createDiv({
+				cls: 'deutsch-assistant-field-mapping-row',
+			});
+
+			row.createEl('label', {
+				text: field,
+				cls: 'deutsch-assistant-field-mapping-label',
+			});
+
+			const select = row.createEl('select', {
+				cls: 'deutsch-assistant-select deutsch-assistant-field-mapping-select',
+			});
+
+			for (const optionData of EXPRESSION_FIELD_OPTIONS) {
+				const option = select.createEl('option', {
+					text: optionData.label,
+				});
+
+				option.value = optionData.value;
+			}
+
+			select.value = this.expressionFieldMapping[field] ?? 'none';
+
+			select.addEventListener('change', () => {
+				this.expressionFieldMapping[field] =
+					select.value as VocabularyField;
+
+				this.saveCurrentExpressionMapping();
+				this.updateExpressionMappingStatus();
+			});
+		}
+
+		this.expressionMappingStatusContainer = container.createEl('p');
+		this.updateExpressionMappingStatus();
+
+		container.createEl('p', {
+			text: 'You can leave fields unused or assign the same expression data to multiple fields.',
+			cls: 'deutsch-assistant-field-mapping-hint',
+		});
 	}
 
 	private updateMappingStatus(): void {
@@ -333,24 +534,23 @@ export class AnkiSettingsSection {
 		}
 
 		const values = Object.values(this.fieldMapping);
-
-		const hasLemma = values.includes('lemma');
-		const hasTranslation = values.includes('translation');
-
 		const missing: string[] = [];
 
-		if (!hasLemma) {
+		if (!values.includes('lemma')) {
 			missing.push('Lemma');
 		}
 
-		if (!hasTranslation) {
+		if (!values.includes('translation')) {
 			missing.push('Translation');
 		}
 
 		this.mappingStatusContainer.empty();
 
 		if (missing.length === 0) {
-			this.mappingStatusContainer.setText('Field mapping is ready.');
+			this.mappingStatusContainer.setText(
+				'Vocabulary field mapping is ready.',
+			);
+
 			this.mappingStatusContainer.className =
 				'deutsch-assistant-status-success';
 
@@ -358,10 +558,47 @@ export class AnkiSettingsSection {
 		}
 
 		this.mappingStatusContainer.setText(
-			`Please map at least one field to ${missing.join(' and ')}.`,
+			`For word import, map at least one field to ${missing.join(' and ')}.`,
 		);
 
 		this.mappingStatusContainer.className =
+			'deutsch-assistant-status-error';
+	}
+
+	private updateExpressionMappingStatus(): void {
+		if (!this.expressionMappingStatusContainer) {
+			return;
+		}
+
+		const values = Object.values(this.expressionFieldMapping);
+		const missing: string[] = [];
+
+		if (!values.includes('expression')) {
+			missing.push('Expression');
+		}
+
+		if (!values.includes('translation')) {
+			missing.push('Translation');
+		}
+
+		this.expressionMappingStatusContainer.empty();
+
+		if (missing.length === 0) {
+			this.expressionMappingStatusContainer.setText(
+				'Expression field mapping is ready.',
+			);
+
+			this.expressionMappingStatusContainer.className =
+				'deutsch-assistant-status-success';
+
+			return;
+		}
+
+		this.expressionMappingStatusContainer.setText(
+			`For expression import, map at least one field to ${missing.join(' and ')}.`,
+		);
+
+		this.expressionMappingStatusContainer.className =
 			'deutsch-assistant-status-error';
 	}
 
@@ -377,6 +614,18 @@ export class AnkiSettingsSection {
 		this.notifySelectionChange();
 	}
 
+	private saveCurrentExpressionMapping(): void {
+		if (!this.selectedModelName) {
+			return;
+		}
+
+		this.savedExpressionFieldMappings[this.selectedModelName] = {
+			...this.expressionFieldMapping,
+		};
+
+		this.notifySelectionChange();
+	}
+
 	private notifySelectionChange(): void {
 		if (!this.onSelectionChange) {
 			return;
@@ -386,7 +635,8 @@ export class AnkiSettingsSection {
 			this.selectedDeckName,
 			this.selectedModelName,
 			{ ...this.savedFieldMappings },
-		).catch((error: unknown) => {});
+			{ ...this.savedExpressionFieldMappings },
+		).catch(() => {});
 	}
 
 	getSelection(): AnkiSelection {
@@ -395,6 +645,7 @@ export class AnkiSettingsSection {
 			modelName: this.selectedModelName,
 			modelFields: [...this.selectedModelFields],
 			fieldMapping: { ...this.fieldMapping },
+			expressionFieldMapping: { ...this.expressionFieldMapping },
 		};
 	}
 }

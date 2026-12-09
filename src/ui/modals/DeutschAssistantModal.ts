@@ -1,7 +1,10 @@
 import { App, Modal, setIcon } from 'obsidian';
 
-import { GeminiService } from '../../services/GeminiService';
-import type { RecognizedWord } from '../../services/GeminiService';
+import {
+	GeminiService,
+	type RecognizedExpression,
+	type RecognizedWord,
+} from '../../services/GeminiService';
 import { AnkiImportService } from '../../services/AnkiImportService';
 import { BookLibraryService } from '../../services/BookLibraryService';
 
@@ -25,6 +28,7 @@ import { FieldMapping } from '../components/types';
 export class DeutschAssistantModal extends Modal {
 	private readonly apiKey: string;
 	private recognizedWords: RecognizedWord[] = [];
+	private recognizedExpressions: RecognizedExpression[] = [];
 
 	private selectedFile: File | null = null;
 	private selectedBookPath: string | null;
@@ -37,11 +41,13 @@ export class DeutschAssistantModal extends Modal {
 	private readonly defaultDeck: string;
 	private readonly defaultModel: string;
 	private readonly savedFieldMappings: Record<string, FieldMapping>;
+	private readonly savedExpressionFieldMappings: Record<string, FieldMapping>;
 
-	private readonly onSelectionChange?: (
+	private readonly onSelectionChange: (
 		deckName: string,
 		modelName: string,
 		fieldMappings: Record<string, FieldMapping>,
+		expressionFieldMappings: Record<string, FieldMapping>,
 	) => Promise<void>;
 
 	private readonly onBookSelected: (book: BookInfo) => Promise<void>;
@@ -69,12 +75,14 @@ export class DeutschAssistantModal extends Modal {
 		defaultDeck: string,
 		defaultModel: string,
 		savedFieldMappings: Record<string, FieldMapping>,
+		savedExpressionFieldMappings: Record<string, FieldMapping>,
 		selectedBookPath: string | null,
 		translationLanguage: string,
 		onSelectionChange: (
 			deckName: string,
 			modelName: string,
 			fieldMappings: Record<string, FieldMapping>,
+			expressionFieldMappings: Record<string, FieldMapping>,
 		) => Promise<void>,
 		onBookSelected: (book: BookInfo) => Promise<void>,
 		onLanguageChange: (languageCode: string) => Promise<void>,
@@ -85,6 +93,7 @@ export class DeutschAssistantModal extends Modal {
 		this.defaultDeck = defaultDeck;
 		this.defaultModel = defaultModel;
 		this.savedFieldMappings = savedFieldMappings;
+		this.savedExpressionFieldMappings = savedExpressionFieldMappings;
 		this.selectedBookPath = selectedBookPath;
 		this.translationLanguage = translationLanguage;
 
@@ -97,7 +106,9 @@ export class DeutschAssistantModal extends Modal {
 		const { contentEl } = this;
 
 		contentEl.empty();
-		contentEl.addClass('deutsch-assistant-modal');
+
+		this.modalEl.addClass('deutsch-assistant-modal');
+		contentEl.addClass('deutsch-assistant-modal-content');
 
 		const header = contentEl.createDiv({
 			cls: 'deutsch-assistant-header',
@@ -139,8 +150,9 @@ export class DeutschAssistantModal extends Modal {
 		});
 
 		this.vocabularyEditor = new VocabularyEditor(this.resultsContainer, {
-			onChange: (words) => {
+			onChange: (words, expressions) => {
 				this.recognizedWords = words;
+				this.recognizedExpressions = expressions;
 			},
 
 			onImport: () => {
@@ -149,6 +161,10 @@ export class DeutschAssistantModal extends Modal {
 
 			onUpdate: () => {
 				void this.updateExistingInAnki();
+			},
+
+			onImportExpressions: () => {
+				void this.importExpressionsToAnki();
 			},
 		});
 
@@ -251,7 +267,9 @@ export class DeutschAssistantModal extends Modal {
 				this.selectedFile = file;
 
 				this.recognizedWords = [];
-				this.vocabularyEditor?.setWords([]);
+				this.recognizedExpressions = [];
+
+				this.vocabularyEditor?.setResults([], []);
 
 				if (this.analyzeButton) {
 					this.analyzeButton.disabled = !file;
@@ -449,6 +467,7 @@ export class DeutschAssistantModal extends Modal {
 			this.defaultDeck,
 			this.defaultModel,
 			this.savedFieldMappings,
+			this.savedExpressionFieldMappings,
 			(message, type) => this.showStatus(message, type),
 			this.onSelectionChange,
 		);
@@ -484,17 +503,19 @@ export class DeutschAssistantModal extends Modal {
 		try {
 			const language = getTranslationLanguage(this.translationLanguage);
 
-			const words = await GeminiService.analyzeImage(
+			const result = await GeminiService.analyzeImage(
 				this.selectedFile,
 				this.apiKey,
 				language,
 			);
 
-			this.recognizedWords = words;
-			this.vocabularyEditor?.setWords(words);
+			this.recognizedWords = result.words;
+			this.recognizedExpressions = result.expressions;
+
+			this.vocabularyEditor?.setResults(result.words, result.expressions);
 
 			this.showStatus(
-				`Analysis complete. Found ${words.length} word(s).`,
+				`Analysis complete. Found ${result.words.length} word(s) and ${result.expressions.length} expression(s).`,
 				'success',
 			);
 		} catch (error) {
@@ -560,6 +581,46 @@ export class DeutschAssistantModal extends Modal {
 		}
 	}
 
+	private async importExpressionsToAnki(): Promise<void> {
+		if (this.isImporting || this.isUpdating) {
+			return;
+		}
+
+		this.isImporting = true;
+		this.vocabularyEditor?.setImporting(true);
+
+		this.showStatus('Preparing expressions for Anki...', 'success');
+
+		try {
+			const selection = this.ankiSettings?.getSelection();
+
+			if (!selection) {
+				throw new Error('Anki settings are not initialized.');
+			}
+
+			const result = await AnkiImportService.importExpressions(
+				this.recognizedExpressions,
+				selection.deckName,
+				selection.modelName,
+				selection.modelFields,
+				selection.expressionFieldMapping,
+			);
+
+			this.showStatus(
+				`Expression import complete: ${result.added} added, ${result.skipped} skipped, ${result.failed} failed.`,
+				result.added > 0 ? 'success' : 'error',
+			);
+		} catch (error) {
+			const message =
+				error instanceof Error ? error.message : 'Unknown Anki error.';
+
+			this.showStatus(`Expression import failed: ${message}`, 'error');
+		} finally {
+			this.isImporting = false;
+			this.vocabularyEditor?.setImporting(false);
+		}
+	}
+
 	private setAnalyzeButtonState(disabled: boolean, text: string): void {
 		if (!this.analyzeButton) {
 			return;
@@ -590,6 +651,7 @@ export class DeutschAssistantModal extends Modal {
 
 		this.selectedFile = null;
 		this.recognizedWords = [];
+		this.recognizedExpressions = [];
 		this.selectedBook = null;
 
 		this.imageUpload = null;

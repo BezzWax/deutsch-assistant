@@ -1,4 +1,5 @@
-import { TranslationLanguage } from '../../components/TranslationLanguageSelector';
+
+import type { TranslationLanguage } from '../../components/TranslationLanguageSelector';
 
 export type VocabularyField =
 	| 'lemma'
@@ -7,6 +8,11 @@ export type VocabularyField =
 	| 'partOfSpeech'
 	| 'translation'
 	| 'context'
+	| 'expression'
+	| 'type'
+	| 'meaning'
+	| 'grammaticalInfo'
+	| 'example'
 	| 'none';
 
 export type FieldMapping = Record<string, VocabularyField>;
@@ -16,6 +22,7 @@ export interface AnkiSelection {
 	modelName: string;
 	modelFields: string[];
 	fieldMapping: FieldMapping;
+	expressionFieldMapping: FieldMapping;
 }
 
 export type StatusType = 'success' | 'error';
@@ -26,6 +33,7 @@ export type SelectionChangeCallback = (
 	deckName: string,
 	modelName: string,
 	fieldMappings: Record<string, FieldMapping>,
+	expressionFieldMappings: Record<string, FieldMapping>,
 ) => Promise<void>;
 
 export interface BookLibraryCallbacks {
