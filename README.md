@@ -1,85 +1,107 @@
 # Deutsch Assistant
 
-**Deutsch Assistant** is an Obsidian plugin that helps you build and maintain your German vocabulary using AI-powered word recognition and Anki integration.
+Deutsch Assistant helps you build and maintain your German vocabulary directly in Obsidian. It uses Google Gemini to recognize underlined German words and expressions in textbook photos, provides detailed vocabulary information, and integrates with Anki for convenient flashcard management.
 
-Take a photo of a German textbook page, recognize underlined words with Google Gemini, review and edit the results, and import them into your Anki deck.
+Take a photo of a German textbook page, recognize the vocabulary you want to learn, review and edit the results, and import them into your Anki deck.
 
 ## Features
 
-- **AI-powered word recognition** — recognize underlined German words and expressions from textbook photos using Google Gemini.
-- **Vocabulary details** — get lemmas, parts of speech, grammatical forms, translations, and contextual information.
-- **Multiple translation languages** — choose your preferred translation language.
-- **Vocabulary editor** — review, edit, and organize recognized words before importing them.
-- **Book library** — organize textbook photos into separate book collections and keep the original page images in your Obsidian vault.
-- **Anki integration** — import vocabulary into your Anki decks using AnkiConnect.
+- **AI-powered recognition** — recognize underlined German words and expressions from textbook photos using Google Gemini.
+- **Detailed vocabulary information** — get lemmas, parts of speech, grammatical forms, translations, and contextual information.
+- **Expression recognition** — recognize and process complete German expressions, not just individual words.
+- **Multiple translation languages** — choose your preferred language for translations.
+- **Vocabulary editor** — review, edit, and organize recognized words and expressions before importing them.
+- **Book library** — organize textbook photos into separate book collections and keep original page images in your Obsidian vault.
+- **Anki integration** — import vocabulary and expressions into your Anki decks using AnkiConnect.
+- **Customizable Anki fields** — configure separate field mappings for words and expressions to match your Anki note types.
 - **Update existing cards** — update recognized vocabulary in an existing deck without creating duplicate cards.
+
+## Getting Started
+
+### 1. Install Deutsch Assistant
+
+1. Open **Settings** in Obsidian.
+2. Select **Community plugins**.
+3. Make sure Restricted Mode is turned off.
+4. Select **Browse**.
+5. Search for **Deutsch Assistant**.
+6. Select the plugin and click **Install**.
+7. Click **Enable**.
+
+### 2. Open the Assistant
+
+There are several ways to launch Deutsch Assistant:
+
+- **Ribbon icon:** Click the Deutsch Assistant icon in the left ribbon of Obsidian.
+- **Command Palette:** Press `Ctrl + P` (or `Cmd + P` on macOS), search for `Open Deutsch Assistant`, and run the command.
+- **Custom hotkey:** Open **Settings → Hotkeys**, search for `Open Deutsch Assistant`, and assign your preferred keyboard shortcut.
+
+The assistant opens in a dedicated modal window.
+
+### 3. Configure Google Gemini
+
+Deutsch Assistant uses Google Gemini to recognize vocabulary from textbook photos.
+
+1. Get an API key from [Google AI Studio](https://aistudio.google.com/apikey).
+2. Open **Settings → Deutsch Assistant** in Obsidian.
+3. Enter your Gemini API key.
+4. Select your preferred translation language and model.
+
+### 4. Configure Anki
+
+To import vocabulary into Anki, you need:
+
+- An installed version of [Anki](https://apps.ankiweb.net/).
+- The **AnkiConnect** add-on installed in Anki.
+- Anki running while you use the import functionality.
+
+After installing AnkiConnect:
+
+1. Open Anki.
+2. Open Deutsch Assistant in Obsidian.
+3. Configure your preferred Anki deck and note type.
+4. Set up field mappings for **Words** and **Expressions** separately.
+5. Match Deutsch Assistant fields with the corresponding fields in your Anki note types.
+
+You can customize the mappings to work with your existing Anki card templates.
+
+## Working with Textbook Photos
+
+### 1. Select a textbook page
+
+Open Deutsch Assistant and upload a photo of a German textbook page.
+
+### 2. Recognize vocabulary
+
+Start recognition with Google Gemini. The assistant focuses on German words and expressions visibly underlined in the image.
+
+### 3. Review and edit
+
+Check the recognition results, correct any mistakes, and edit vocabulary details or translations before importing.
+
+### 4. Import into Anki
+
+Import recognized words and expressions into your selected Anki deck. You can configure their field mappings independently.
+
+You can also update existing vocabulary cards in the selected deck instead of creating duplicates.
+
+## Book Library
+
+Deutsch Assistant includes a book library for organizing textbook photos.
+
+You can create separate collections for different textbooks and save individual pages in your Obsidian vault. This makes it easier to keep your learning materials organized and return to previously processed pages.
 
 ## Requirements
 
-- Obsidian Desktop.
-- A Google Gemini API key.
-- Anki Desktop.
-- [AnkiConnect](https://ankiweb.net/shared/info/2055492159) installed in Anki.
+- Obsidian 1.5.0 or later.
+- Google Gemini API key.
+- Anki desktop application.
+- AnkiConnect add-on for Anki integration.
 
-## Installation
+## Support and Feedback
 
-### Manual installation
-
-1. Download the latest release from the [GitHub Releases](https://github.com/BezzWax/deutsch-assistant/releases) page.
-2. Create the following folder in your vault:
-
-   `.obsidian/plugins/deutsch-assistant/`
-
-3. Copy `main.js`, `manifest.json`, and `styles.css` (if included) into that folder.
-4. Open Obsidian.
-5. Go to **Settings → Community plugins**.
-6. Enable **Deutsch Assistant**.
-
-## Configuration
-
-### Google Gemini
-
-1. Open **Settings → Deutsch Assistant**.
-2. Enter your Google Gemini API key.
-3. Save your settings.
-
-The plugin uses the Gemini API to analyze textbook images and extract German vocabulary.
-
-You can obtain an API key through [Google AI Studio](https://aistudio.google.com/apikey).
-
-### Anki
-
-1. Install Anki Desktop.
-2. Install and enable [AnkiConnect](https://ankiweb.net/shared/info/2055492159).
-3. Make sure Anki is running.
-4. Open the Deutsch Assistant settings in Obsidian.
-5. Configure your Anki connection, deck, note type, and field mapping.
-
-AnkiConnect communicates with the local Anki application through `http://127.0.0.1:8765`.
-
-## How to use
-
-1. Open Deutsch Assistant in Obsidian.
-2. Select or create a book collection.
-3. Upload a photo of a textbook page.
-4. Start image analysis.
-5. Review and edit the recognized vocabulary.
-6. Import new words into Anki or update existing cards in the selected deck.
-
-## Privacy
-
-Deutsch Assistant processes textbook images using the Google Gemini API. Images and prompts are sent to Google for analysis.
-
-Anki integration communicates with the local Anki application through AnkiConnect.
-
-Book images are stored locally in your Obsidian vault.
-
-Do not upload sensitive or personal information through the image recognition feature.
+Found a bug or have an idea for a new feature? Feel free to open an issue in the [GitHub repository](https://github.com/BezzWax/deutsch-assistant).
 
 ## License
 
-The license for this project has not yet been finalized.
-
-## Support
-
-If you encounter a bug or have a feature request, please open an issue on the [GitHub repository](https://github.com/BezzWax/deutsch-assistant).
+MIT
